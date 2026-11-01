@@ -33,18 +33,24 @@
   #dial { flex: 1; display: flex; align-items: center; justify-content: center; min-height: 0; }
   #gauge { width: min(92vw, 60vh, 470px); height: auto; display: block; cursor: default; }
   #trip { cursor: pointer; }
-  #tripRow { display: flex; justify-content: center; margin: 2px 0 8px; }
+  #tripRow { display: flex; justify-content: center; align-items: center; flex-wrap: wrap; gap: 8px; margin: 2px 0 8px; }
   #tripReset {
     background: transparent; color: var(--fg); border: 1px solid #3a3a3a; border-radius: 999px;
-    padding: 10px 20px; min-height: 40px; font: inherit; font-size: 13px; font-weight: 600;
-    letter-spacing: .12em; text-transform: uppercase; cursor: pointer;
+    padding: 10px 16px; min-height: 40px; font: inherit; font-size: 12px; font-weight: 600;
+    letter-spacing: .1em; text-transform: uppercase; cursor: pointer;
   }
   #tripReset:active { background: var(--amber); border-color: var(--amber); color: #120801; }
   #tripReset.done { border-color: var(--amber); color: var(--amber); }
+  #sys { display: flex; border: 1px solid #3a3a3a; border-radius: 999px; overflow: hidden; }
+  #sys button {
+    background: transparent; color: var(--dim); border: 0; padding: 10px 13px; min-height: 40px;
+    font: inherit; font-size: 12px; font-weight: 600; letter-spacing: .1em; text-transform: uppercase; cursor: pointer;
+  }
+  #sys button[aria-pressed="true"] { background: var(--amber); color: #120801; }
   #readout { text-align: center; }
   #value { font-size: clamp(64px, 22vw, 116px); font-weight: 700; line-height: .95; font-variant-numeric: tabular-nums; letter-spacing: -0.03em; }
   #unit { font-size: 14px; letter-spacing: .14em; text-transform: uppercase; color: var(--amber); margin-top: 6px; }
-  #units { display: grid; grid-template-columns: repeat(5, 1fr); gap: 6px; margin-top: 16px; }
+  #units { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; margin-top: 16px; }
   .chip {
     background: var(--panel); border: 1px solid var(--line); border-radius: 12px;
     padding: 9px 4px; text-align: center; color: var(--dim); font: inherit; cursor: pointer;
@@ -130,7 +136,8 @@
 
     <!-- Unit and brand text -->
     <text id="dialUnit" x="150" y="226" text-anchor="middle" fill="#f1efe9" font-size="13" font-weight="700" letter-spacing="1.2" font-family="'Helvetica Neue', Arial, sans-serif"></text>
-    <text x="150" y="242" text-anchor="middle" fill="#6a675f" font-size="7.5" letter-spacing="2.4" font-family="'Helvetica Neue', Arial, sans-serif">SPEED TIME</text>
+    <text id="elevText" x="150" y="252" text-anchor="middle" fill="#f1efe9" font-size="14" font-weight="700" letter-spacing="1" font-family="'Helvetica Neue', Arial, sans-serif">ELEV --</text>
+    <text x="150" y="272" text-anchor="middle" fill="#5a574f" font-size="7" letter-spacing="2.4" font-family="'Helvetica Neue', Arial, sans-serif">SPEED TIME</text>
 
     <!-- Hub, needle, glass -->
     <circle cx="150" cy="150" r="17" fill="url(#hubGrad)" stroke="#000" stroke-width="1"/>
@@ -147,7 +154,13 @@
   </svg>
 </div>
 
-<div id="tripRow"><button id="tripReset" type="button">Reset trip</button></div>
+<div id="tripRow">
+  <button id="tripReset" type="button">Reset trip</button>
+  <div id="sys" role="group" aria-label="Units">
+    <button type="button" data-sys="imperial" aria-pressed="true">Imperial</button>
+    <button type="button" data-sys="metric" aria-pressed="false">Metric</button>
+  </div>
+</div>
 
 <div id="readout">
   <div id="value">--</div>
@@ -168,20 +181,30 @@
   const ODO_KEY = 'speedtime.odometer.v2', TRIP_KEY = 'speedtime.trip.v2';
   const range = (a, b, s) => { const r = []; for (let v = a; v <= b + 1e-9; v += s) r.push(v); return r; };
 
-  // Each mode: unit name, dial ticks (positions in mph), and the value shown at each tick.
-  const MODES = [
-    { name: 'Minutes per 10 miles', short: 'MIN/10 MI', kind: 'time',  calc: m => 600 / m,        ticks: [30, 40, 60, 90, 120, 150, 180] },
-    { name: 'Minutes per mile',     short: 'MIN/MI',    kind: 'time',  calc: m => 60 / m,         ticks: range(30, 180, 30) },
-    { name: 'Minutes per km',       short: 'MIN/KM',    kind: 'time',  calc: m => 60 / (m * KM),  ticks: range(30, 180, 30) },
-    { name: 'Miles per hour',       short: 'MPH',       kind: 'speed', calc: m => m,              ticks: range(0, 180, 30) },
-    { name: 'Kilometers per hour',  short: 'KM/H',      kind: 'speed', calc: m => m * KM,         ticks: range(0, 300, 30).map(k => k / KM) },
-  ];
+  // Each mode: name, dial ticks (positions in mph), and the value shown at each tick.
+  // Imperial and metric have matching modes in the same order, so switching keeps your pick.
+  const SYSTEMS = {
+    imperial: [
+      { name: 'Minutes per 10 miles', short: 'MIN/10 MI', kind: 'time',  calc: m => 600 / m,         ticks: [30, 40, 60, 90, 120, 150, 180], minor: 5 },
+      { name: 'Minutes per mile',     short: 'MIN/MI',    kind: 'time',  calc: m => 60 / m,          ticks: range(30, 180, 30),              minor: 5 },
+      { name: 'Miles per hour',       short: 'MPH',       kind: 'speed', calc: m => m,               ticks: range(0, 180, 30),               minor: 5 },
+    ],
+    metric: [
+      { name: 'Minutes per 10 km',    short: 'MIN/10 KM', kind: 'time',  calc: m => 600 / (m * KM),  ticks: [60, 75, 100, 120, 150, 200, 240].map(k => k / KM), minor: 10 / KM },
+      { name: 'Minutes per km',       short: 'MIN/KM',    kind: 'time',  calc: m => 60 / (m * KM),   ticks: [30, 60, 90, 120, 150, 180, 240].map(k => k / KM),  minor: 10 / KM },
+      { name: 'Kilometers per hour',  short: 'KM/H',      kind: 'speed', calc: m => m * KM,          ticks: range(0, 270, 30).map(k => k / KM),                minor: 10 / KM },
+    ],
+  };
+  let system = 'imperial';
+  let MODES = SYSTEMS.imperial;
+  const UNITS_KEY = 'speedtime.units.v1';
 
   let mode = 0, mph = 0;   // mph = latest GPS speed (the target both filters chase)
   let needleMph = 0, needleVel = 0;  // needle position and velocity
   let readMph = 0, readVel = 0;      // slower filter that feeds the numbers
   let isStopped = true, heldSpike = false;
-  let lastFix = null;
+  let lastFix = null, lastAcc = null;
+  let elevTarget = null, elevM = 0, elevVel = 0;   // elevation in meters; null until GPS reports one
   let odo = 42069, trip = 0;   // miles
   const $ = id => document.getElementById(id);
   const NS = 'http://www.w3.org/2000/svg';
@@ -213,8 +236,8 @@
     const major = $('major'), minor = $('minor'), labels = $('labels');
     major.innerHTML = ''; minor.innerHTML = ''; labels.innerHTML = '';
 
-    const isMajor = v => m.ticks.some(t => Math.abs(t - v) < 0.01);
-    for (let v = 0; v <= MAX_MPH; v += 5) {
+    const isMajor = v => m.ticks.some(t => Math.abs(t - v) < 0.05);
+    for (let v = 0; v <= MAX_MPH + 1e-9; v += m.minor) {
       if (isMajor(v)) continue;
       const deg = angleFor(v);
       const [x1, y1] = pt(deg, 118), [x2, y2] = pt(deg, 126);
@@ -259,9 +282,10 @@
     for (let i = 0; i < n; i++) drum(g, x0 + i * (w + gap), y, w, h, 'trip' + i, i === n - 1);
   }
   function renderOdo() {
-    const digits = String(Math.floor(odo)).padStart(6, '0').slice(-6);
+    const f = system === 'metric' ? KM : 1;   // odometer is stored in miles
+    const digits = String(Math.floor(odo * f)).padStart(6, '0').slice(-6);
     for (let i = 0; i < 6; i++) $('odo' + i).textContent = digits[i];
-    const t = String(Math.floor(trip * 10)).padStart(4, '0').slice(-4);
+    const t = String(Math.floor(trip * f * 10)).padStart(4, '0').slice(-4);
     for (let i = 0; i < 4; i++) $('trip' + i).textContent = t[i];
   }
 
@@ -272,6 +296,8 @@
       const t = parseFloat(localStorage.getItem(TRIP_KEY));
       if (isFinite(o)) odo = o;
       if (isFinite(t)) trip = t;
+      const u = localStorage.getItem(UNITS_KEY);
+      if (u === 'metric' || u === 'imperial') system = u;
     } catch (_) {}
   }
   function saveState() {
@@ -330,6 +356,7 @@
     return [target + (change + tmp) * k, (vel - omega * tmp) * k];
   }
   const NEEDLE_TIME = 0.7;   // seconds; lower = snappier needle
+  const ELEV_TIME = 3;       // seconds; GPS height is noisy, so it moves slowly
   const READ_TIME = 1.2;     // seconds; the numbers settle slower than the needle
   let lastFrame = 0, lastText = 0, lastAngle = null;
   function animate(now) {
@@ -340,13 +367,38 @@
     if (Math.abs(needleMph - mph) < 0.02 && Math.abs(needleVel) < 0.02) { needleMph = mph; needleVel = 0; }
     if (Math.abs(readMph - mph) < 0.02 && Math.abs(readVel) < 0.02) { readMph = mph; readVel = 0; }
 
+    if (elevTarget !== null) [elevM, elevVel] = smoothDamp(elevM, elevTarget, elevVel, ELEV_TIME, dt);
+
     // Hysteresis so the readout does not flicker around walking pace.
     if (readMph < 1) isStopped = true; else if (readMph > 2) isStopped = false;
 
     const angle = Math.round(angleFor(needleMph) * 100) / 100;
     if (angle !== lastAngle) { lastAngle = angle; renderNeedle(); }
-    if (now - lastText >= 200) { lastText = now; renderValue(); renderChips(); }   // about 5 updates a second
+    if (now - lastText >= 200) { lastText = now; renderValue(); renderChips(); renderElev(); }   // about 5 updates a second
     requestAnimationFrame(animate);
+  }
+
+  // --- Elevation and units ---
+  function renderElev() {
+    const t = $('elevText');
+    if (elevTarget === null) { t.textContent = 'ELEV --'; return; }
+    const metric = system === 'metric';
+    const step = metric ? 5 : 10;   // GPS height is rough, so round to 10 ft or 5 m
+    let v = Math.round((metric ? elevM : elevM * 3.28084) / step) * step;
+    if (v === 0) v = 0;              // avoid "-0"
+    t.textContent = `ELEV ${v.toLocaleString('en-US')} ${metric ? 'M' : 'FT'}`;
+  }
+  function renderStatus() {
+    if (lastAcc === null) return;
+    $('status').textContent = system === 'metric' ? `GPS ±${Math.round(lastAcc)} m` : `GPS ±${Math.round(lastAcc * 3.28084)} ft`;
+  }
+  function setSystem(sys, save) {
+    system = sys; MODES = SYSTEMS[sys];
+    mode = Math.min(mode, MODES.length - 1);
+    $('units').innerHTML = '';   // chips are rebuilt for the new unit set
+    document.querySelectorAll('#sys button').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.sys === sys)));
+    if (save) { try { localStorage.setItem(UNITS_KEY, sys); } catch (_) {} }
+    renderAll(true); renderOdo(); renderElev(); renderStatus();
   }
 
   // --- GPS ---
@@ -374,7 +426,12 @@
     const next = mps * MPS_TO_MPH;
     if (Math.abs(next - mph) > 30 && !heldSpike) heldSpike = true;   // ignore one impossible jump
     else { heldSpike = false; mph = next; }
-    $('status').textContent = `GPS ±${Math.round(c.accuracy * 3.28084)} ft`;
+    lastAcc = c.accuracy; renderStatus();
+    // Elevation: skip readings the phone itself flags as poor.
+    if (c.altitude != null && isFinite(c.altitude) && (c.altitudeAccuracy == null || c.altitudeAccuracy <= 60)) {
+      if (elevTarget === null) { elevM = c.altitude; elevVel = 0; }   // first reading: no sweep up from zero
+      elevTarget = c.altitude;
+    }
     $('status').classList.add('live');
     $('error').textContent = '';
     renderOdo();
@@ -403,11 +460,12 @@
   $('trip').addEventListener('click', resetTrip);
   $('tripReset').addEventListener('click', resetTrip);
 
+  document.querySelectorAll('#sys button').forEach(b => b.addEventListener('click', () => setSystem(b.dataset.sys, true)));
+
   loadState();
   buildOdo();
   buildTrip();
-  renderOdo();
-  renderAll(true);
+  setSystem(system, false);   // applies the saved (or default) unit system and draws everything
   requestAnimationFrame(animate);
 </script>
 </body>
