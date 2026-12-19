@@ -73,7 +73,18 @@ table{border-collapse:collapse;width:100%;font-size:14px}th,td{padding:7px 6px;t
 .btn{min-height:44px;border-radius:10px;border:0;background:var(--acc);color:#fff;padding:0 14px;font-weight:700}
 .arrow{display:inline-block;width:14px;height:14px;vertical-align:-2px}
 </style>
+<style>
+.eyebrow{margin:0 0 4px;font-size:13px;font-weight:700;color:var(--acc)}.headline{font-size:30px;line-height:1.1;margin:0 0 6px}.lede{margin:0 0 12px;color:var(--mute)}
+.chips{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:8px}.chip{background:var(--card);border-radius:12px;padding:10px 12px;border-left:4px solid var(--acc)}.chip span{display:block;font-size:13px;color:var(--mute)}.chip b{display:block;font-size:18px;line-height:1.25}
+#map{height:420px;border-radius:14px;overflow:hidden;position:relative;background:var(--card);z-index:0}.mapcv{position:absolute;inset:0;pointer-events:none;z-index:450}
+.seg{display:flex;gap:6px}.seg button{flex:1;min-height:44px;border-radius:10px;border:2px solid var(--line);background:var(--card);font-weight:700}.seg button[aria-pressed=true]{background:var(--acc);border-color:var(--acc);color:#fff}
+.fr{display:flex;overflow-x:auto;scroll-snap-type:x mandatory;gap:10px;outline:none}.fr figure{flex:0 0 100%;min-width:0;margin:0;scroll-snap-align:start}.fr img{width:100%;height:auto;display:block;border-radius:10px;background:#fff}.fr figcaption{font-size:13px;color:var(--mute);margin-top:4px}
+.roses{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:10px}.rose{display:flex;flex-direction:column;gap:2px}.rose svg{width:100%;max-width:220px;margin:4px auto}
+.diur{display:grid;grid-template-columns:repeat(12,minmax(0,1fr));gap:2px;text-align:center;margin:8px 0;font-size:12px}.diur span{display:block;color:var(--mute)}.diur b{display:block;font-size:13px}.diur .arrow{width:16px;height:16px}
+.notes p{margin:0 0 12px}#geo .card{margin-bottom:12px}#geo .grid{margin-bottom:12px}
+</style>
 <main class="wrap">
+  <section class="sec" id="topSec"><div id="topline"><p class="mute">Reading the sky…</p></div></section>
   <section class="sec" id="act"><h2>Loading forecast…</h2></section>
 
 <style>
@@ -84,6 +95,9 @@ table{border-collapse:collapse;width:100%;font-size:14px}th,td{padding:7px 6px;t
 .days svg{width:28px;height:28px}.days .rng{height:6px;background:var(--card);border-radius:3px;position:relative}.days .rng i{position:absolute;top:0;bottom:0;border-radius:3px;background:linear-gradient(90deg,#0a5cff,#ffb400,#e6261f)}
 .days .lo{color:var(--mute);text-align:right}
 </style>
+  <section class="sec" id="mapSec"><h2>Weather map</h2><div id="mapCtl"></div><div id="map"></div><div id="mapLegend" style="margin:8px 0"></div><div id="mapInfo"></div>
+    <h3>Official fronts from NOAA</h3><div id="fronts"></div></section>
+  <section class="sec" id="geoSec"><h2>Terrain &amp; airflow</h2><div id="geo"><p class="mute">Loading terrain…</p></div></section>
   <section class="sec"><h2>Next 48 hours</h2><div class="hours" id="hours"></div></section>
   <section class="sec"><h2>10 days</h2><div class="days" id="days"></div></section>
 
@@ -110,6 +124,7 @@ table{border-collapse:collapse;width:100%;font-size:14px}th,td{padding:7px 6px;t
       <li><b>Surf</b>: Open-Meteo marine (MeteoFrance, ECMWF WAM and NOAA GFS-Wave). Breaking height uses the Komar–Gaughan formula from swell height and period. Reef and sandbar shape change real heights.</li>
       <li><b>Tides</b>: <a href="https://tidesandcurrents.noaa.gov/">NOAA CO-OPS</a> harmonic predictions when a station is within 40 km. Elsewhere, a global ocean model (about 8 km grid). Not for navigation.</li>
       <li><b>US alerts, text forecast and forecaster discussion</b>: <a href="https://www.weather.gov/">NWS</a> api.weather.gov. <b>Avalanche danger</b>: <a href="https://avalanche.org/">avalanche.org</a> (CAIC for Colorado).</li>
+      <li><b>Weather map</b>: a grid of 99 forecast points from Open-Meteo (best-match models) every 3 hours, drawn on CARTO/OpenStreetMap tiles. Fronts: <a href="https://www.wpc.ncep.noaa.gov/">NOAA Weather Prediction Center</a> charts. Terrain: Copernicus 90 m elevation via Open-Meteo. Climate wind rose: ECMWF ERA5 reanalysis.</li>
       <li><b>Sun and moon</b>: computed on your phone from standard astronomical formulas (Meeus, via the SunCalc method). Accurate to about a minute.</li>
       <li>Add to Home Screen: in Safari tap Share, then Add to Home Screen.</li>
     </ul>
@@ -243,7 +258,7 @@ const saveSpots=()=>store.set('sky.spots',spots);
 const isCoastal=()=>!!(MAR&&MAR.coastal);
 
 /* ---------- loading ---------- */
-const FC_H='temperature_2m,apparent_temperature,relative_humidity_2m,dew_point_2m,precipitation_probability,precipitation,rain,showers,snowfall,snow_depth,weather_code,cloud_cover,visibility,wind_speed_10m,wind_direction_10m,wind_gusts_10m,uv_index,freezing_level_height,is_day,soil_moisture_0_to_1cm';
+const FC_H='temperature_2m,apparent_temperature,relative_humidity_2m,dew_point_2m,precipitation_probability,precipitation,rain,showers,snowfall,snow_depth,weather_code,cloud_cover,visibility,wind_speed_10m,wind_direction_10m,wind_gusts_10m,uv_index,freezing_level_height,is_day,soil_moisture_0_to_1cm,pressure_msl,temperature_850hPa,temperature_700hPa,temperature_500hPa,temperature_300hPa,wind_speed_700hPa,wind_direction_700hPa,wind_speed_250hPa,geopotential_height_850hPa,geopotential_height_700hPa,geopotential_height_500hPa,geopotential_height_300hPa,total_column_integrated_water_vapour,cape';
 const FC_C='temperature_2m,apparent_temperature,relative_humidity_2m,weather_code,wind_speed_10m,wind_direction_10m,wind_gusts_10m,precipitation,cloud_cover,pressure_msl,is_day';
 const FC_D='weather_code,temperature_2m_max,temperature_2m_min,precipitation_sum,precipitation_probability_max,snowfall_sum,wind_speed_10m_max,wind_gusts_10m_max,uv_index_max,sunrise,sunset,daylight_duration';
 const POW_M=[['ncep_nbm_conus','NBM','NWS blend'],['gfs_hrrr','HRRR','NOAA, 2 days'],['gfs_seamless','GFS','NOAA'],['ecmwf_ifs025','ECMWF','Europe'],['icon_seamless','ICON','Germany'],['gem_seamless','GEM','Canada']];
@@ -251,7 +266,7 @@ const MAR_H='wave_height,wave_period,wave_direction,wind_wave_height,swell_wave_
 
 async function load(s){
   spot=s;const my=++token;store.set('sky.last',s);lastLoad=Date.now();
-  F=MAR=POW=NWS=TIDE=AVY=SNOW=null;
+  F=MAR=POW=NWS=TIDE=AVY=SNOW=TER=CLIM=null;
   $('#pName').textContent=s.name;$('#pSub').textContent='Loading…';
   $('#tideSec').hidden=true;$('#nwsSec').hidden=true;$('#alerts').innerHTML='';
   const ll=`latitude=${s.lat}&longitude=${s.lon}&timezone=auto`+(s.elev!=null?`&elevation=${s.elev}`:'');
@@ -265,6 +280,9 @@ async function load(s){
   J(`https://marine-api.open-meteo.com/v1/marine?latitude=${s.lat}&longitude=${s.lon}&timezone=auto&hourly=${MAR_H}&past_days=1&forecast_days=7`).then(m=>{MAR=prepMarine(m,s);if(MAR.coastal&&!s.act&&my===token){curAct='surf'}done();if(MAR.coastal)loadTides(s,my)}).catch(()=>{MAR={coastal:false};done()});
   J(`https://api.open-meteo.com/v1/forecast?${ll}&hourly=precipitation,rain,showers,snowfall,temperature_2m,temperature_850hPa,temperature_700hPa&models=${POW_M.map(m=>m[0]).join(',')}&past_days=1&forecast_days=7`).then(p=>{POW=p;done()}).catch(()=>{POW={err:1};done()});
   loadNWS(s,my);
+  loadTerrain(s).then(t=>{if(my!==token)return;TER=t;renderGeo()}).catch(()=>{});
+  loadClimate(s).then(c=>{if(my!==token)return;CLIM=c;renderGeo()}).catch(()=>{});
+  mapStale=true;maybeMap();
   if(nearBoat(s))J('snow.json?t='+Date.now()).then(d=>{SNOW=d;if(my===token&&curAct==='ski')renderAct()}).catch(()=>{SNOW={err:1};if(my===token&&curAct==='ski')renderAct()});
   if(curAct==='ski')loadAvy(s,my);
 }
@@ -285,7 +303,7 @@ async function loadNWS(s,my){
     if(my!==token)return;
     if(fc.status==='fulfilled')NWS.periods=fc.value.properties.periods;
     if(al.status==='fulfilled')NWS.alerts=al.value.features.map(f=>f.properties);
-    renderNWS();
+    renderNWS();renderTop();
   }catch(e){/* outside the US or NWS down */}
 }
 async function loadAFD(){
@@ -297,7 +315,7 @@ async function loadAFD(){
 async function loadAvy(s,my){
   if(AVY)return;
   try{const g=await J('https://api.avalanche.org/v2/public/products/map-layer');if(my!==token)return;
-    const f=g.features.find(f=>inGeom([s.lon,s.lat],f.geometry));AVY=f?f.properties:{none:1};renderAct()}catch(e){AVY={err:1}}
+    const f=g.features.find(f=>inGeom([s.lon,s.lat],f.geometry));AVY=f?f.properties:{none:1};renderAct();renderTop()}catch(e){AVY={err:1}}
 }
 function inRing(p,r){let c=false;for(let i=0,j=r.length-1;i<r.length;j=i++){const [xi,yi]=r[i],[xj,yj]=r[j];if(((yi>p[1])!==(yj>p[1]))&&(p[0]<(xj-xi)*(p[1]-yi)/(yj-yi)+xi))c=!c}return c}
 function inGeom(p,g){if(!g)return false;if(g.type==='Polygon')return inRing(p,g.coordinates[0]);if(g.type==='MultiPolygon')return g.coordinates.some(pg=>inRing(p,pg[0]));return false}
@@ -342,7 +360,7 @@ async function loadTides(s,my){
 
 /* ---------- render: header ---------- */
 let curAct='ski';
-function renderAll(){if(!F)return;renderHeader();renderAct();renderHours();renderDays();renderSky();if(TIDE)renderTides();if(NWS)renderNWS()}
+function renderAll(){if(!F)return;renderHeader();renderAct();renderTop();renderGeo();if(!frontsDone){renderFronts();frontsDone=1}maybeMap();renderHours();renderDays();renderSky();if(TIDE)renderTides();if(NWS)renderNWS()}
 function renderHeader(){
   const c=F.current,d=F.daily;const ti=dayIdx();
   document.body.dataset.act=curAct;
@@ -695,6 +713,316 @@ function renderRide(){
   <p class="small mute">Rating weighs rain chance, feels-like temperature (best 40–88°F), wind and daylight.</p>`;
 }
 
+/* =========================================================
+   TOPLINE
+   ========================================================= */
+function frontPassage(){
+  const h=F.hourly,i0=hourIdx(),T=h.temperature_700hPa||[],D=h.wind_direction_700hPa||[];
+  let best=null;
+  for(let i=i0;i<Math.min(T.length-6,i0+96);i++){
+    if(T[i]==null||T[i+6]==null)continue;const dT=T[i+6]-T[i];
+    const d0=D[i],d1=D[i+6];if(d0==null||d1==null)continue;
+    const veer=((d1-d0+540)%360)-180; // + = clockwise (veering)
+    if(dT<=-3.5&&veer>15&&(!best||dT<best.dT))best={i:i+3,dT,d0,d1,type:'cold'};
+    if(dT>=3.5&&veer<-15&&(!best||(best.type!=='cold'&&dT>best.dT)))best={i:i+3,dT,d0,d1,type:'warm'};
+  }
+  return best;
+}
+function renderTop(){
+  const h=F.hourly,i0=hourIdx(),n=nowL(),box=$('#topline');if(!box)return;
+  const chips=[];let head='',sub='';
+  // precip event
+  let on=null,end=null;for(let i=i0;i<Math.min(h.time.length,i0+168);i++){if((h.precipitation[i]||0)>=.3){if(on==null)on=i;end=i}else if(on!=null&&i-end>8)break}
+  let evSnow=0,evRain=0;if(on!=null)for(let i=on;i<=end;i++){evSnow+=h.snowfall[i]||0;evRain+=(h.rain[i]||0)+(h.showers[i]||0)}
+  const kind=on==null?'':evSnow>evRain?'Snow':'Rain';
+  const when=i=>`${dayName(P(h.time[i]))} ${hm(P(h.time[i]))}`;
+  // powder consensus
+  let pm=null,big=null;try{pm=powderModels()}catch(e){}
+  if(pm){const m0=midnight(n);for(let k=0;k<7;k++){const D=m0+k*DAY,a=D-8*HR,b=D+9*HR;if(b<n)continue;const v=pm.models.map(m=>winSum(pm,m,a,b)).filter(x=>x!=null);if(!v.length)continue;const med=median(v);if(!big||med>big.med)big={D,med,lo:Math.min(...v),hi:Math.max(...v)}}}
+  const gIdx=[];for(let i=i0;i<Math.min(h.time.length,i0+24);i++)gIdx.push(i);
+  const gi=gIdx.reduce((a,b)=>(h.wind_gusts_10m[b]||0)>(h.wind_gusts_10m[a]||0)?b:a,i0);const gust=h.wind_gusts_10m[gi]||0;
+  const fp=frontPassage();
+  const p=h.pressure_msl||[];const dp24=p[i0+24]!=null&&p[i0]!=null?p[i0+24]-p[i0]:null;const dp3=p[i0]!=null&&p[i0-3]!=null?p[i0]-p[i0-3]:null;
+  const warn=NWS&&NWS.alerts&&NWS.alerts.find(a=>/warning/i.test(a.event))||NWS&&NWS.alerts&&NWS.alerts[0];
+  const ti=dayIdx(),d=F.daily,hiT=d.temperature_2m_max[ti],hiN=d.temperature_2m_max[ti+1],hiN2=d.temperature_2m_max[ti+2];
+  // headline
+  if(warn){head=warn.event;sub=warn.headline||''}
+  else if(curAct==='surf'&&MAR&&MAR.coastal){
+    const rows=[];for(let i=0;i<MAR.t.length;i++){if(MAR.t[i]<n||MAR.t[i]>n+48*HR)continue;const s=surfAt(i);if(s.day)rows.push({ms:MAR.t[i],...s})}
+    const b=rows.reduce((a,r)=>!a||r.score>a.score?r:a,null);
+    if(b){head=`${scoreWord(b.score)} surf ${dayName(b.ms).toLowerCase()==='today'?'today':dayName(b.ms)} around ${hm(b.ms)}`;sub=`${r1(C.ln(b.hb))} ${C.lnU()} at ${r0(b.T)} seconds from the ${compass(b.dir)}, ${b.wl.toLowerCase()} wind.`}
+  }
+  if(!head&&big&&big.med>=5){head=`${big.med>=15?'Powder alert':'Snow on the way'}: ${r0(C.sn(big.lo))}–${r0(C.sn(big.hi))} ${C.snU()} by ${dayName(big.D)} morning`;sub=`Middle of six models: ${r1(C.sn(big.med))} ${C.snU()}.`}
+  if(!head&&on!=null&&on-i0<=48){head=`${kind} arrives ${when(on).replace('Today','today').replace('Tmrw','tomorrow')}`;sub=`Lasts about ${end-on+1} hours.`+(kind==='Snow'?` About ${r1(C.sn(evSnow))} ${C.snU()} in the base forecast.`:` About ${r1(C.mm(evRain))} ${C.mmU()}.`)}
+  if(!head&&gust>=64){head=`Windy: gusts to ${r0(C.w(gust))} ${C.wU()} ${when(gi).replace('Today','today').replace('Tmrw','tomorrow')}`}
+  if(!head){let dry=0;for(let k=ti;k<d.time.length;k++){if((d.precipitation_sum[k]||0)<1)dry++;else break}
+    const tr=hiN2!=null&&hiT!=null?hiN2-hiT:0;head=dry>=d.time.length-ti?`Dry for the next ${d.time.length-ti} days`:dry>1?`Dry for ${dry} days`:`${wx(d.weather_code[ti])[0]} today`;
+    sub=tr<=-5?`Turning colder: highs drop ${r0(Math.abs(C.t(hiN2)-C.t(hiT)))}° by ${dayName(P(d.time[ti+2]))}.`:tr>=5?`Warming: highs climb ${r0(C.t(hiN2)-C.t(hiT))}° by ${dayName(P(d.time[ti+2]))}.`:`Highs near ${deg(hiT)}.`}
+  // chips
+  if(on!=null)chips.push(['Next '+kind.toLowerCase(),when(on),on-i0>48?'':'']);else chips.push(['Next rain or snow','None in 7 days']);
+  if(fp)chips.push([fp.type==='cold'?'Cold front':'Warm front',when(fp.i),`At 10,000 ft: ${fp.dT<0?'−':'+'}${r0(Math.abs(fp.dT*(U==='us'?1.8:1)))}° and wind ${compass(fp.d0)} → ${compass(fp.d1)}`]);
+  chips.push(['Peak gust, 24 hr',`${r0(C.w(gust))} ${C.wU()}`,when(gi)]);
+  if(dp24!=null)chips.push(['Pressure, next 24 hr',`${dp24>0?'+':'−'}${r1(Math.abs(dp24))} hPa`,dp24<=-6?'Falling fast: storm coming':dp24<=-2?'Falling: unsettled':dp24>=4?'Rising: clearing, settling':'Steady']);
+  const w7=h.wind_speed_700hPa?.[i0],d7=h.wind_direction_700hPa?.[i0];if(w7!=null)chips.push(['Wind at 10,000 ft',`${compass(d7)} ${r0(C.w(w7))} ${C.wU()}`,'Steers storms and ridge-top wind']);
+  if(AVY&&AVY.danger_level>0&&curAct==='ski')chips.push(['Avalanche (CAIC)',`${AVY.danger_level} · ${AVY.danger}`,'']);
+  box.innerHTML=`<p class="eyebrow">The big picture</p><h2 class="headline">${esc(head)}</h2>${sub?`<p class="lede">${esc(sub)}</p>`:''}<div class="chips">${chips.map(c=>`<div class="chip"><span>${esc(c[0])}</span><b>${esc(c[1])}</b>${c[2]?`<span>${esc(c[2])}</span>`:''}</div>`).join('')}</div>`;
+}
+
+/* =========================================================
+   WEATHER MAP (Leaflet + model grid)
+   ========================================================= */
+let LF=null,map=null,GRID=null,gridKey='',mapT=0,mapLayer='sfc',mapPlay=null,parts=[],animId=0,fieldCv=null,partCv=null;
+function loadLeaflet(){
+  if(window.L)return Promise.resolve();if(LF)return LF;
+  LF=new Promise((res,rej)=>{const c=document.createElement('link');c.rel='stylesheet';c.href='https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css';document.head.appendChild(c);
+    const s=document.createElement('script');s.src='https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js';s.onload=res;s.onerror=rej;document.head.appendChild(s)});
+  return LF;
+}
+const LAYERS={sfc:{name:'Ground',sub:'Ground wind, temperature, rain/snow, pressure (isobars)'},l700:{name:'10,000 ft',sub:'700 hPa wind and temperature. Tight color bands mark fronts'},jet:{name:'Jet stream',sub:'250 hPa, about 34,000 ft. Color = wind speed'}};
+async function loadGrid(){
+  const key=spot.lat.toFixed(2)+','+spot.lon.toFixed(2);if(GRID&&gridKey===key)return GRID;
+  const ny=9,nx=11,dLat=1.6,dLon=2.0,lat0=spot.lat+(ny-1)/2*dLat,lon0=spot.lon-(nx-1)/2*dLon;
+  const la=[],lo=[];for(let j=0;j<ny;j++)for(let i=0;i<nx;i++){la.push((lat0-j*dLat).toFixed(2));lo.push((lon0+i*dLon).toFixed(2))}
+  const v='pressure_msl,temperature_2m,wind_speed_10m,wind_direction_10m,precipitation,temperature_700hPa,wind_speed_700hPa,wind_direction_700hPa,wind_speed_250hPa,wind_direction_250hPa';
+  const r=await J(`https://api.open-meteo.com/v1/forecast?latitude=${la.join(',')}&longitude=${lo.join(',')}&hourly=${v}&forecast_hours=75&temporal_resolution=hourly_3&timezone=GMT`);
+  const arr=Array.isArray(r)?r:[r];const times=arr[0].hourly.time.map(s=>P(s));
+  const G={ny,nx,lat0,lon0,dLat,dLon,times,f:{}};
+  for(const k of v.split(','))G.f[k]=times.map((_,t)=>{const g=[];for(let j=0;j<ny;j++){const row=[];for(let i=0;i<nx;i++)row.push(arr[j*nx+i].hourly[k][t]);g.push(row)}return g});
+  const uv=(s,d)=>G.f[s].map((g,t)=>g.map((row,j)=>row.map((sp,i)=>{const dir=G.f[d][t][j][i];if(sp==null||dir==null)return[0,0];const r=dir*Math.PI/180;return[-sp*Math.sin(r),-sp*Math.cos(r)]})));
+  G.uv={sfc:uv('wind_speed_10m','wind_direction_10m'),l700:uv('wind_speed_700hPa','wind_direction_700hPa'),jet:uv('wind_speed_250hPa','wind_direction_250hPa')};
+  GRID=G;gridKey=key;return G;
+}
+function gS(g,lat,lon){const G=GRID;const y=(G.lat0-lat)/G.dLat,x=(lon-G.lon0)/G.dLon;if(x<0||y<0||x>G.nx-1||y>G.ny-1)return null;
+  const i=Math.min(G.nx-2,Math.floor(x)),j=Math.min(G.ny-2,Math.floor(y)),fx=x-i,fy=y-j;const a=g[j][i],b=g[j][i+1],c=g[j+1][i],d=g[j+1][i+1];
+  if(Array.isArray(a))return[0,1].map(k=>a[k]*(1-fx)*(1-fy)+b[k]*fx*(1-fy)+c[k]*(1-fx)*fy+d[k]*fx*fy);
+  if(a==null||b==null||c==null||d==null)return null;return a*(1-fx)*(1-fy)+b*fx*(1-fy)+c*(1-fx)*fy+d*fx*fy}
+const TC=[[-35,[90,40,160]],[-20,[50,90,220]],[-8,[90,180,240]],[0,[235,245,250]],[8,[160,220,120]],[18,[250,210,70]],[30,[230,70,50]]];
+const JC=[[0,[200,200,210]],[60,[150,200,240]],[120,[60,140,230]],[180,[140,60,200]],[240,[230,50,120]],[300,[255,180,60]]];
+function ramp(sc,v){let i=1;while(i<sc.length-1&&v>sc[i][0])i++;const[a0,c0]=sc[i-1],[a1,c1]=sc[i];const t=clamp((v-a0)/(a1-a0),0,1);return c0.map((x,k)=>Math.round(x+(c1[k]-x)*t))}
+function contourSegs(g,level){const G=GRID,segs=[];
+  for(let j=0;j<G.ny-1;j++)for(let i=0;i<G.nx-1;i++){
+    const tl=g[j][i],tr=g[j][i+1],br=g[j+1][i+1],bl=g[j+1][i];if([tl,tr,br,bl].some(v=>v==null))continue;
+    const pt=[],ed=(v1,v2,x1,y1,x2,y2)=>{if((v1-level)*(v2-level)<0){const t=(level-v1)/(v2-v1);pt.push([x1+(x2-x1)*t,y1+(y2-y1)*t])}};
+    ed(tl,tr,i,j,i+1,j);ed(tr,br,i+1,j,i+1,j+1);ed(bl,br,i,j+1,i+1,j+1);ed(tl,bl,i,j,i,j+1);
+    if(pt.length===2)segs.push(pt);else if(pt.length===4){segs.push([pt[0],pt[1]]);segs.push([pt[2],pt[3]])}}
+  return segs.map(s=>s.map(([x,y])=>[G.lat0-y*G.dLat,G.lon0+x*G.dLon]))}
+function drawField(){
+  if(!map||!GRID||!fieldCv)return;const sz=map.getSize(),cv=fieldCv,dpr=Math.min(2,window.devicePixelRatio||1);
+  cv.width=sz.x*dpr;cv.height=sz.y*dpr;cv.style.width=sz.x+'px';cv.style.height=sz.y+'px';const c=cv.getContext('2d');c.setTransform(dpr,0,0,dpr,0,0);c.clearRect(0,0,sz.x,sz.y);
+  const t=mapT,G=GRID,st=7;
+  const fld=mapLayer==='sfc'?G.f.temperature_2m[t]:mapLayer==='l700'?G.f.temperature_700hPa[t]:null;
+  for(let y=0;y<sz.y;y+=st)for(let x=0;x<sz.x;x+=st){const ll=map.containerPointToLatLng([x+st/2,y+st/2]);let col=null;
+    if(fld){const v=gS(fld,ll.lat,ll.lng);if(v!=null)col=ramp(TC,v)}else{const w=gS(G.uv.jet[t],ll.lat,ll.lng);if(w)col=ramp(JC,Math.hypot(w[0],w[1]))}
+    if(col){c.fillStyle=`rgba(${col},.42)`;c.fillRect(x,y,st,st)}
+    if(mapLayer==='sfc'){const pr=gS(G.f.precipitation[t],ll.lat,ll.lng);if(pr>.25){const tt=gS(G.f.temperature_2m[t],ll.lat,ll.lng);c.fillStyle=tt!=null&&tt<.5?`rgba(255,255,255,${clamp(.25+pr/6,.25,.75)})`:`rgba(20,170,90,${clamp(.25+pr/6,.25,.7)})`;c.fillRect(x+1,y+1,st-2,st-2)}}}
+  // contours
+  let field,levels,fmt,bold=null;
+  if(mapLayer==='sfc'){field=G.f.pressure_msl[t];const v=field.flat().filter(x=>x!=null);const lo=Math.floor(Math.min(...v)/4)*4,hi=Math.ceil(Math.max(...v)/4)*4;levels=[];for(let l=lo;l<=hi;l+=4)levels.push(l);fmt=l=>l}
+  else if(mapLayer==='l700'){field=G.f.temperature_700hPa[t];levels=[];for(let l=-40;l<=20;l+=4)levels.push(l);bold=0;fmt=l=>U==='us'?r0(l*1.8+32)+'°':l+'°'}
+  else{field=G.f.wind_speed_250hPa[t].map(r=>r.map(v=>v==null?null:v/1.852));levels=[70,100,130,160];fmt=l=>l+' kt'}
+  c.lineWidth=1.4;c.font='600 12px Figtree,system-ui,sans-serif';const placed=[];
+  for(const L of levels){const segs=contourSegs(field,L);c.strokeStyle=L===bold?'rgba(0,40,120,.95)':'rgba(20,24,32,.6)';c.lineWidth=L===bold?2.6:1.3;c.beginPath();
+    let lab=null;for(const s of segs){const a=map.latLngToContainerPoint(s[0]),b=map.latLngToContainerPoint(s[1]);c.moveTo(a.x,a.y);c.lineTo(b.x,b.y);
+      const mx=(a.x+b.x)/2,my=(a.y+b.y)/2;if(!lab&&mx>20&&my>20&&mx<sz.x-30&&my<sz.y-20&&placed.every(p=>Math.hypot(p[0]-mx,p[1]-my)>70))lab=[mx,my]}
+    c.stroke();if(lab){placed.push(lab);const tx=String(fmt(L));const w=c.measureText(tx).width+6;c.fillStyle='rgba(255,255,255,.85)';c.fillRect(lab[0]-w/2,lab[1]-8,w,16);c.fillStyle='#111';c.textAlign='center';c.textBaseline='middle';c.fillText(tx,lab[0],lab[1])}}
+  // H / L centers
+  if(mapLayer==='sfc'){c.font='800 22px Figtree,system-ui,sans-serif';for(let j=1;j<G.ny-1;j++)for(let i=1;i<G.nx-1;i++){const v=field[j][i];if(v==null)continue;let mx=true,mn=true;for(let dj=-1;dj<=1;dj++)for(let di=-1;di<=1;di++){if(!dj&&!di)continue;const w=field[j+dj][i+di];if(w==null)continue;if(w>=v)mx=false;if(w<=v)mn=false}
+    if(mx||mn){const p=map.latLngToContainerPoint([G.lat0-j*G.dLat,G.lon0+i*G.dLon]);c.fillStyle=mx?'#0a5cff':'#e6261f';c.fillText(mx?'H':'L',p.x,p.y-6);c.font='700 11px Figtree,system-ui';c.fillText(r0(v),p.x,p.y+12);c.font='800 22px Figtree,system-ui,sans-serif'}}}
+  // spot marker
+  const sp=map.latLngToContainerPoint([spot.lat,spot.lon]);c.fillStyle='#ffb400';c.strokeStyle='#111';c.lineWidth=2;c.beginPath();c.arc(sp.x,sp.y,6,0,7);c.fill();c.stroke();
+}
+function resetParts(){if(!map)return;const s=map.getSize();const N=Math.round(clamp(s.x*s.y/550,250,900));parts=[];for(let k=0;k<N;k++)parts.push({x:Math.random()*s.x,y:Math.random()*s.y,a:Math.random()*80|0})}
+function animate(){
+  cancelAnimationFrame(animId);if(!map||!GRID||!partCv)return;const s=map.getSize(),dpr=Math.min(2,window.devicePixelRatio||1);
+  if(partCv.width!==s.x*dpr){partCv.width=s.x*dpr;partCv.height=s.y*dpr;partCv.style.width=s.x+'px';partCv.style.height=s.y+'px'}
+  const c=partCv.getContext('2d');c.setTransform(dpr,0,0,dpr,0,0);const reduce=matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const uvg=GRID.uv[mapLayer][mapT],k=(mapLayer==='jet'?.012:.03)*Math.pow(2,map.getZoom()-5)*(mapLayer==='sfc'?1.6:1);
+  if(reduce){c.clearRect(0,0,s.x,s.y);c.strokeStyle='rgba(15,15,20,.8)';c.lineWidth=1.6;for(let y=20;y<s.y;y+=40)for(let x=20;x<s.x;x+=40){const ll=map.containerPointToLatLng([x,y]);const w=gS(uvg,ll.lat,ll.lng);if(!w)continue;const m=Math.hypot(w[0],w[1])||1;c.beginPath();c.moveTo(x,y);c.lineTo(x+w[0]/m*14,y-w[1]/m*14);c.stroke()}return}
+  const step=()=>{c.globalCompositeOperation='destination-in';c.fillStyle='rgba(0,0,0,.86)';c.fillRect(0,0,s.x,s.y);c.globalCompositeOperation='source-over';
+    c.strokeStyle=matchMedia('(prefers-color-scheme: dark)').matches?'rgba(255,255,255,.75)':'rgba(12,14,20,.55)';c.lineWidth=1.1;c.beginPath();
+    for(const p of parts){const ll=map.containerPointToLatLng([p.x,p.y]);const w=gS(uvg,ll.lat,ll.lng);
+      if(!w||p.a++>90){p.x=Math.random()*s.x;p.y=Math.random()*s.y;p.a=0;continue}
+      const nx=p.x+w[0]*k,ny=p.y-w[1]*k;c.moveTo(p.x,p.y);c.lineTo(nx,ny);p.x=nx;p.y=ny;if(nx<0||ny<0||nx>s.x||ny>s.y){p.x=Math.random()*s.x;p.y=Math.random()*s.y;p.a=0}}
+    c.stroke();animId=requestAnimationFrame(step)};
+  step();
+}
+function mapInfo(){
+  const G=GRID,t=mapT,el=$('#mapInfo');if(!el||!G)return;
+  const tl=G.times[t]+OFF*1000,uv=GRID.uv[mapLayer][t],w=gS(uv,spot.lat,spot.lon);
+  // jet core
+  let best=null;const jg=G.f.wind_speed_250hPa[t];for(let j=0;j<G.ny;j++)for(let i=0;i<G.nx;i++){const v=jg[j][i];if(v!=null&&(!best||v>best.v))best={v,lat:G.lat0-j*G.dLat,lon:G.lon0+i*G.dLon}}
+  const brg=(a,b,c,d)=>{const r=Math.PI/180,y=Math.sin((d-b)*r)*Math.cos(c*r),x=Math.cos(a*r)*Math.sin(c*r)-Math.sin(a*r)*Math.cos(c*r)*Math.cos((d-b)*r);return(Math.atan2(y,x)/r+360)%360};
+  // thermal gradient at 700 hPa near spot
+  const T=G.f.temperature_700hPa[t],dy=1,dx=1;const tN=gS(T,spot.lat+dy,spot.lon),tS=gS(T,spot.lat-dy,spot.lon),tE=gS(T,spot.lat,spot.lon+dx),tW=gS(T,spot.lat,spot.lon-dx);
+  let grad=null;if([tN,tS,tE,tW].every(v=>v!=null)){const gy=(tN-tS)/(2*111),gx=(tE-tW)/(2*111*Math.cos(spot.lat*Math.PI/180));grad=Math.hypot(gx,gy)*100}
+  const dirOf=w?(Math.atan2(-w[0],-w[1])*180/Math.PI+360)%360:null;
+  el.innerHTML=`<div class="grid">
+   <div class="tile"><span>${LAYERS[mapLayer].name} wind here</span><b>${w?compass(dirOf)+' '+r0(C.w(Math.hypot(w[0],w[1]))):'–'} ${w?C.wU():''}</b><span>${dayName(tl)} ${hm(tl)}</span></div>
+   <div class="tile"><span>Jet core on map</span><b>${best?r0(best.v/1.852)+' kt':'–'}</b><span>${best?r0(U==='us'?distKm(spot.lat,spot.lon,best.lat,best.lon)/1.609:distKm(spot.lat,spot.lon,best.lat,best.lon))+(U==='us'?' mi ':' km ')+compass(brg(spot.lat,spot.lon,best.lat,best.lon))+' of you':''}</span></div>
+   <div class="tile"><span>Front strength here</span><b>${grad==null?'–':grad>=3?'Strong front':grad>=1.5?'Front nearby':'No front'}</b><span>${grad==null?'':r1(grad)+' °C per 100 km at 10,000 ft'}</span></div></div>`;
+}
+function renderMapCtl(){
+  const G=GRID;const ctl=$('#mapCtl');if(!ctl)return;
+  const t=G?G.times[mapT]+OFF*1000:null;
+  ctl.innerHTML=`<div class="seg" role="group" aria-label="Map layer">${Object.entries(LAYERS).map(([k,v])=>`<button data-l="${k}" aria-pressed="${k===mapLayer}">${v.name}</button>`).join('')}</div>
+  <p class="small mute" style="margin:6px 0">${LAYERS[mapLayer].sub}${mapLayer==='sfc'?'. White = snow, green = rain':''}. Moving lines = wind.</p>
+  ${G?`<div class="ctl"><button class="btn" id="mPlay" aria-label="Play">${mapPlay?'Pause':'Play'}</button><input type="range" id="mT" min="0" max="${G.times.length-1}" value="${mapT}" aria-label="Forecast time" style="flex:1;min-width:140px"><b id="mTl">${dayName(t)} ${hm(t)}</b></div>`:''}`;
+  ctl.querySelectorAll('[data-l]').forEach(b=>b.onclick=()=>{mapLayer=b.dataset.l;renderMapCtl();drawField();resetParts();animate();mapInfo();renderLegend()});
+  if(G){$('#mT').oninput=e=>{mapT=+e.target.value;$('#mTl').textContent=dayName(G.times[mapT]+OFF*1000)+' '+hm(G.times[mapT]+OFF*1000);drawField();animate();mapInfo()};
+    $('#mPlay').onclick=()=>{if(mapPlay){clearInterval(mapPlay);mapPlay=null;renderMapCtl();return}mapPlay=setInterval(()=>{mapT=(mapT+1)%G.times.length;const r=$('#mT');if(r){r.value=mapT;$('#mTl').textContent=dayName(G.times[mapT]+OFF*1000)+' '+hm(G.times[mapT]+OFF*1000)}drawField();animate();mapInfo()},900);renderMapCtl()}}
+}
+function renderLegend(){const el=$('#mapLegend');if(!el)return;
+  const sc=mapLayer==='jet'?JC:TC,lo=sc[0][0],hi=sc[sc.length-1][0];const grad=sc.map(s=>`rgb(${s[1]}) ${((s[0]-lo)/(hi-lo)*100).toFixed(0)}%`).join(',');
+  const lab=v=>mapLayer==='jet'?r0(v/1.852)+' kt':U==='us'?r0(v*1.8+32)+'°F':v+'°C';
+  el.innerHTML=`<div style="height:10px;border-radius:5px;background:linear-gradient(90deg,${grad})"></div><div class="small mute" style="display:flex;justify-content:space-between"><span>${lab(lo)}</span><span>${lab(sc[Math.floor(sc.length/2)][0])}</span><span>${lab(hi)}</span></div>`}
+async function initMap(){
+  const box=$('#map');if(!box||!F)return;
+  try{await loadLeaflet()}catch(e){box.innerHTML='<p class="mute" style="padding:12px">Map library did not load.</p>';return}
+  if(map){map.remove();map=null}
+  box.innerHTML='';map=L.map(box,{zoomSnap:.5,worldCopyJump:true}).setView([spot.lat,spot.lon],5);
+  const dark=matchMedia('(prefers-color-scheme: dark)').matches;
+  L.tileLayer(`https://{s}.basemaps.cartocdn.com/${dark?'dark':'light'}_all/{z}/{x}/{y}{r}.png`,{subdomains:'abcd',maxZoom:10,minZoom:3,attribution:'&copy; OpenStreetMap &copy; CARTO'}).addTo(map);
+  fieldCv=document.createElement('canvas');partCv=document.createElement('canvas');
+  for(const cv of[fieldCv,partCv]){cv.className='mapcv';box.appendChild(cv)}
+  map.on('movestart zoomstart',()=>{cancelAnimationFrame(animId);partCv.getContext('2d').clearRect(0,0,partCv.width,partCv.height)});
+  map.on('moveend zoomend resize',()=>{drawField();resetParts();animate()});
+  map.on('click',e=>{if(!GRID)return;const t=mapT,G=GRID,ll=e.latlng;const w=gS(G.uv[mapLayer][t],ll.lat,ll.lng);if(!w)return;const dir=(Math.atan2(-w[0],-w[1])*180/Math.PI+360)%360;
+    const T=mapLayer==='l700'?gS(G.f.temperature_700hPa[t],ll.lat,ll.lng):gS(G.f.temperature_2m[t],ll.lat,ll.lng),p=gS(G.f.pressure_msl[t],ll.lat,ll.lng);
+    L.popup().setLatLng(ll).setContent(`<b>${compass(dir)} ${r0(C.w(Math.hypot(w[0],w[1])))} ${C.wU()}</b><br>${mapLayer==='jet'?r0(Math.hypot(w[0],w[1])/1.852)+' kt':deg(T)}${mapLayer==='sfc'&&p!=null?'<br>'+r0(p)+' hPa':''}`).openOn(map)});
+  renderMapCtl();renderLegend();$('#mapInfo').innerHTML='<p class="mute">Loading the model grid…</p>';
+  try{await loadGrid();mapT=0;renderMapCtl();drawField();resetParts();animate();mapInfo()}catch(e){$('#mapInfo').innerHTML='<p class="mute">Could not load the model grid.</p>'}
+}
+function renderFronts(){
+  const el=$('#fronts');if(!el)return;const v=Math.floor(Date.now()/9e5);
+  const imgs=[['Now','https://www.wpc.ncep.noaa.gov/sfc/namussfcwbg.gif','Latest surface analysis with station plots'],...[1,2,3,4,5,6].map((k,i)=>[['~6 hr','~12 hr','~18 hr','~24 hr','~36 hr','~48 hr'][i],`https://www.wpc.ncep.noaa.gov/basicwx/9${k}fndfd.gif`,'Forecast fronts, pressure and precip type'])];
+  el.innerHTML=`<div class="fr" id="frScroll">${imgs.map(m=>`<figure><img loading="lazy" src="${m[1]}?v=${v}" alt="NOAA chart: ${esc(m[2])}"><figcaption><b>${m[0]}</b> · ${m[2]}</figcaption></figure>`).join('')}</div>
+  <div class="ctl"><button class="btn" id="frPrev" style="background:var(--card);color:var(--ink)">Previous</button><button class="btn" id="frNext" style="background:var(--card);color:var(--ink)">Next</button><a href="https://www.wpc.ncep.noaa.gov/html/fntcodes2.shtml" style="color:var(--acc)">How to read front symbols</a></div>
+  <p class="small mute">Drawn by forecasters at NOAA's Weather Prediction Center. The exact valid time is printed in each chart's corner. Blue spikes = cold front, red bumps = warm front, purple = occluded, alternating = stationary, orange dashes = trough. US-focused; northern Mexico only.</p>`;
+  const sc=$('#frScroll'),go=d=>sc.scrollBy({left:d*sc.clientWidth,behavior:'smooth'});$('#frPrev').onclick=()=>go(-1);$('#frNext').onclick=()=>go(1);
+  sc.onkeydown=e=>{if(e.key==='ArrowRight')go(1);if(e.key==='ArrowLeft')go(-1)};sc.tabIndex=0;
+}
+
+/* =========================================================
+   TERRAIN & AIRFLOW
+   ========================================================= */
+let TER=null,CLIM=null;
+async function loadTerrain(s){
+  const R=[8,20,40],pts=[[s.lat,s.lon]];
+  for(let d=0;d<16;d++)for(const r of R){const b=d*22.5*Math.PI/180,dl=r/111*Math.cos(b),dn=r/(111*Math.cos(s.lat*Math.PI/180))*Math.sin(b);pts.push([s.lat+dl,s.lon+dn])}
+  const e=await J(`https://api.open-meteo.com/v1/elevation?latitude=${pts.map(p=>p[0].toFixed(4)).join(',')}&longitude=${pts.map(p=>p[1].toFixed(4)).join(',')}`);
+  const el=e.elevation;const c=el[0];const ring=[];for(let d=0;d<16;d++)ring.push(R.map((_,k)=>el[1+d*3+k]));
+  // orographic lift for wind FROM direction d: air starts 40 km upwind, rises to the highest point between spot and 20 km downwind
+  const lift=ring.map((r,d)=>{const down=ring[(d+8)%16];return Math.max(c,down[0],down[1])-Math.min(r[2],r[1])});
+  const sea=ring.map(r=>r[1]<=2&&r[2]<=2);
+  return{c,ring,R,lift,sea};
+}
+async function loadClimate(s){
+  const y=new Date().getUTCFullYear();
+  const r=await J(`https://archive-api.open-meteo.com/v1/archive?latitude=${s.lat}&longitude=${s.lon}&start_date=${y-5}-01-01&end_date=${y-1}-12-31&daily=wind_direction_10m_dominant,wind_speed_10m_max&timezone=auto`);
+  const mo=new Date(nowL()).getUTCMonth(),ok=m=>[mo,(mo+11)%12,(mo+1)%12].includes(m);
+  const out=[];r.daily.time.forEach((t,i)=>{const m=+t.slice(5,7)-1;if(ok(m)&&r.daily.wind_direction_10m_dominant[i]!=null)out.push([r.daily.wind_direction_10m_dominant[i],r.daily.wind_speed_10m_max[i]])});
+  return{rows:out,years:`${y-5}–${y-1}`,months:[(mo+11)%12,mo,(mo+1)%12].map(m=>['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'][m]).join('–')};
+}
+function rose(pairs,title,sub){
+  const N=16,cnt=new Array(N).fill(0),spd=new Array(N).fill(0);let tot=0;
+  for(const[d,s]of pairs){if(d==null)continue;const k=Math.round(((d%360)+360)%360/22.5)%N;cnt[k]++;spd[k]+=s||0;tot++}
+  if(!tot)return '';const mx=Math.max(...cnt),R=62,c=75;
+  const pet=cnt.map((n,k)=>{if(!n)return '';const r=10+n/mx*(R-10),a0=(k*22.5-10)*Math.PI/180,a1=(k*22.5+10)*Math.PI/180;const ms=spd[k]/n;const col=ms<15?'#9ecae1':ms<30?'#4292c6':ms<50?'#2171b5':'#08306b';
+    return `<path d="M${c} ${c} L${c+r*Math.sin(a0)} ${c-r*Math.cos(a0)} A${r} ${r} 0 0 1 ${c+r*Math.sin(a1)} ${c-r*Math.cos(a1)}Z" fill="${col}" stroke="var(--bg)" stroke-width="1"/>`}).join('');
+  const top=cnt.indexOf(mx);
+  return `<div class="card rose"><b>${title}</b><span class="small mute">${sub}</span><svg viewBox="0 0 150 150" aria-label="Wind rose"><circle cx="${c}" cy="${c}" r="${R}" fill="none" stroke="currentColor" stroke-opacity=".15"/><circle cx="${c}" cy="${c}" r="${R/2}" fill="none" stroke="currentColor" stroke-opacity=".15"/>${pet}${['N','E','S','W'].map((t,i)=>`<text x="${c+(R+9)*Math.sin(i*Math.PI/2)}" y="${c-(R+9)*Math.cos(i*Math.PI/2)+4}" font-size="11" text-anchor="middle" fill="currentColor" fill-opacity=".6">${t}</text>`).join('')}</svg><span class="small">Most often from the <b>${COMP[top]}</b> (${Math.round(mx/tot*100)}%)</span></div>`;
+}
+function terrainSvg(T,prevail){
+  const c=110,Rmax=95,rs=[34,64,95];let cells='';const rel=v=>v-T.c;
+  const col=d=>{if(d==null)return '#888';const x=clamp(d/1200,-1,1);return x>=0?`rgb(${Math.round(200-x*120)},${Math.round(170-x*110)},${Math.round(120-x*70)})`:`rgb(${Math.round(160+x*40)},${Math.round(200+x*20)},${Math.round(150-x*20)})`};
+  for(let d=0;d<16;d++)for(let k=0;k<3;k++){const r0_=k?rs[k-1]:8,r1_=rs[k],a0=(d*22.5-11.25)*Math.PI/180,a1=(d*22.5+11.25)*Math.PI/180,v=T.ring[d][k];
+    const fill=T.sea[d]&&v<=2?'#5aa9ec':col(rel(v));
+    cells+=`<path d="M${c+r0_*Math.sin(a0)} ${c-r0_*Math.cos(a0)} L${c+r1_*Math.sin(a0)} ${c-r1_*Math.cos(a0)} A${r1_} ${r1_} 0 0 1 ${c+r1_*Math.sin(a1)} ${c-r1_*Math.cos(a1)} L${c+r0_*Math.sin(a1)} ${c-r0_*Math.cos(a1)} A${r0_} ${r0_} 0 0 0 ${c+r0_*Math.sin(a0)} ${c-r0_*Math.cos(a0)}Z" fill="${fill}" stroke="var(--card)" stroke-width=".8"/>`}
+  const best=T.lift.indexOf(Math.max(...T.lift));
+  let arr='';if(prevail!=null){const a=prevail*Math.PI/180;const x1=c+(Rmax+8)*Math.sin(a),y1=c-(Rmax+8)*Math.cos(a),x2=c+22*Math.sin(a),y2=c-22*Math.cos(a);arr=`<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="#e6261f" stroke-width="4" marker-end="url(#ah)"/>`}
+  return `<svg viewBox="-6 -6 232 232" style="width:100%;max-width:340px;display:block;margin:auto" aria-label="Terrain around you"><defs><marker id="ah" viewBox="0 0 10 10" refX="5" refY="5" markerWidth="4" markerHeight="4" orient="auto"><path d="M0 0L10 5L0 10z" fill="#e6261f"/></marker></defs>${cells}
+   <circle cx="${c}" cy="${c}" r="5" fill="#ffb400" stroke="#111"/>${['N','E','S','W'].map((t,i)=>`<text x="${c+(Rmax+12)*Math.sin(i*Math.PI/2)}" y="${c-(Rmax+12)*Math.cos(i*Math.PI/2)+4}" font-size="12" font-weight="700" text-anchor="middle" fill="currentColor">${t}</text>`).join('')}
+   ${arr}</svg><p class="small mute" style="text-align:center;margin:4px 0 10px">Rings at 8, 20 and 40 km. Brown is higher than you, green is lower, blue is sea.</p>`;
+}
+function profileSvg(i){
+  const h=F.hourly,lv=[['2m',h.temperature_2m[i],(spot.elev??F.elevation)],['850',h.temperature_850hPa?.[i],h.geopotential_height_850hPa?.[i]],['700',h.temperature_700hPa?.[i],h.geopotential_height_700hPa?.[i]],['500',h.temperature_500hPa?.[i],h.geopotential_height_500hPa?.[i]],['300',h.temperature_300hPa?.[i],h.geopotential_height_300hPa?.[i]]]
+    .filter(l=>l[1]!=null&&l[2]!=null&&l[2]>=((spot.elev??F.elevation)-50)).sort((a,b)=>a[2]-b[2]);
+  if(lv.length<3)return '';
+  const W=320,H=260,zmax=10000,tmin=-60,tmax=20,X=t=>30+(t-tmin)/(tmax-tmin)*(W-40),Y=z=>H-24-z/zmax*(H-40);
+  const ft=z=>U==='us'?r0(z*3.281/1000)+'k ft':r1(z/1000)+' km';
+  const dgz=`<rect x="${X(-18)}" y="10" width="${X(-12)-X(-18)}" height="${H-34}" fill="#9ecae1" fill-opacity=".35"/><text x="${(X(-18)+X(-12))/2}" y="22" font-size="10" text-anchor="middle" fill="currentColor" fill-opacity=".8">DGZ</text>`;
+  const fz=`<line x1="${X(0)}" x2="${X(0)}" y1="10" y2="${H-24}" stroke="#0a5cff" stroke-dasharray="4 4"/><text x="${X(0)+3}" y="${H-28}" font-size="10" fill="#0a5cff">0°C</text>`;
+  const path=lv.map((l,k)=>(k?'L':'M')+X(l[1]).toFixed(1)+' '+Y(l[2]).toFixed(1)).join(' ');
+  const ticks=[0,2000,4000,6000,8000,10000].map(z=>`<text x="2" y="${Y(z)+4}" font-size="10" fill="currentColor" fill-opacity=".6">${ft(z)}</text><line x1="28" x2="${W}" y1="${Y(z)}" y2="${Y(z)}" stroke="currentColor" stroke-opacity=".08"/>`).join('');
+  return `<svg viewBox="0 0 ${W} ${H}" style="width:100%;max-width:420px;display:block" aria-label="Temperature by height">${ticks}${dgz}${fz}<path d="${path}" fill="none" stroke="#e6261f" stroke-width="3"/>${lv.map(l=>`<circle cx="${X(l[1])}" cy="${Y(l[2])}" r="4" fill="#e6261f"/><text x="${X(l[1])+7}" y="${Y(l[2])+4}" font-size="11" fill="currentColor">${l[0]==='2m'?'Here':l[0]+' hPa'} ${deg(l[1])}</text>`).join('')}
+   ${[-40,-20,0].map(t=>`<text x="${X(t)}" y="${H-8}" font-size="10" text-anchor="middle" fill="currentColor" fill-opacity=".6">${U==='us'?r0(t*1.8+32)+'°F':t+'°C'}</text>`).join('')}</svg>`;
+}
+function hAt(T,Z,target){ // height where temp = target, from sorted levels
+  for(let k=0;k<T.length-1;k++){const a=T[k],b=T[k+1];if(a==null||b==null)continue;if((a-target)*(b-target)<=0&&a!==b)return Z[k]+(target-a)/(b-a)*(Z[k+1]-Z[k])}return null}
+const nearPV=s=>distKm(s.lat,s.lon,20.7,-105.3)<70;
+function geoNotes(T){
+  if(nearBoat(spot))return `<h3>Why Steamboat gets the snow it does</h3><div class="notes">
+   <p><b>A wall in the path of the westerlies.</b> The Park Range runs north to south just east of town, topping out above 10,000 ft. Storms from the west and northwest cross hundreds of miles of lower Utah and Wyoming high desert, then slam into it. Air forced up the slope cools about 5.5°F per 1,000 ft until it saturates, then wrings out snow. That's orographic lift, and it's why the mountain gets far more snow than town.</p>
+   <p><b>Northwest flow is the money direction.</b> When winds at 10,000 ft blow from the west-northwest to north-northwest, they hit the range broadside and arrive cold, straight off the northern Rockies. Watch the terrain radar and the 10,000 ft wind rose below: snow totals jump when the red arrow points out of the brown side.</p>
+   <p><b>Why it's "Champagne."</b> Cold air holds little water, and inland air has dropped much of its moisture before it gets here. Snow that grows in the dendritic growth zone (DGZ, about −12 to −18°C) forms big, branchy stellar crystals that stack loosely. When the DGZ sits right where the air rises hardest, you get very light, deep snow. The temperature-by-height chart shows where the DGZ is right now.</p>
+   <p><b>Valley inversions.</b> On clear, calm winter nights, cold dense air drains off the slopes and pools in the Yampa Valley. Town can sit well below mid-mountain temperatures at dawn, and fog or "valley haze" can trap under the warm layer. The inversion tile below flags it.</p>
+   <p><b>Buffalo Pass, the snow magnet.</b> Northeast of town, the range bends so northwest winds converge and get squeezed upward. The Tower SNOTEL station there often holds one of the deepest snowpacks in Colorado.</p>
+   <p><b>Read the jet.</b> On the map's jet stream layer, a jet core diving into the Great Basin and pointing at northern Colorado is the classic big-storm setup. A jet to the north (Montana, Wyoming) sends storms past us. A jet across Arizona favors the San Juans in southern Colorado.</p></div>`;
+  if(nearPV(spot))return `<h3>How Banderas Bay makes its weather and waves</h3><div class="notes">
+   <p><b>A west-facing horseshoe.</b> Banderas Bay is one of Mexico's largest bays, opening west between Punta de Mita in the north and Cabo Corrientes in the south. The Sierra Madre foothills rise steeply right behind it. The terrain radar shows the mountains to the east and open sea to the west.</p>
+   <p><b>The sea-breeze engine.</b> Morning sun heats the land and the hills much faster than the ocean. Warm air rises over the slopes and cooler ocean air rushes in from the west to replace it. That gives the daily pattern below: light land breeze or calm at dawn (glassy surf), then onshore wind building after late morning. Surf early.</p>
+   <p><b>Two swell seasons.</b> In winter, North Pacific storms send northwest swells. Spots facing the open ocean, like Sayulita and the Punta de Mita reefs, catch them while the inner bay stays sheltered. In summer, storms in the Southern Hemisphere and tropical systems send south and southwest swells that wrap into the bay.</p>
+   <p><b>Hurricane season</b> runs June through November. Eastern Pacific storms form off southern Mexico and some track up the coast. The map's ground layer will show a tight ring of isobars if one is near.</p>
+   <p><b>Dry winters, wet summers.</b> Winter brings settled weather under subtropical high pressure. The North American monsoon brings humid summers with afternoon thunderstorms over the mountains.</p></div>`;
+  return '';
+}
+function renderGeo(){
+  const el=$('#geo');if(!el||!F)return;const h=F.hourly,i0=hourIdx();
+  // 7-day prevailing winds
+  const sfc=[],up=[],up_snow=[];for(let i=i0;i<Math.min(h.time.length,i0+168);i++){sfc.push([h.wind_direction_10m[i],h.wind_speed_10m[i]]);if(h.wind_direction_700hPa){up.push([h.wind_direction_700hPa[i],h.wind_speed_700hPa[i]]);if((h.precipitation[i]||0)>=.2)up_snow.push(h.wind_direction_700hPa[i])}}
+  const vmean=a=>{let x=0,y=0;for(const[d,s]of a){if(d==null)continue;x+=Math.sin(d*Math.PI/180)*(s||1);y+=Math.cos(d*Math.PI/180)*(s||1)}return(Math.atan2(x,y)*180/Math.PI+360)%360};
+  const prev700=up.length?vmean(up):null;
+  let terr='';if(TER){const T=TER;const best=T.lift.map((v,d)=>[v,d]).sort((a,b)=>b[0]-a[0]).slice(0,3).map(x=>x[1]);
+    const hi=T.ring.map((r,d)=>[Math.max(...r.filter(v=>v!=null)),d]).sort((a,b)=>b[0]-a[0])[0];
+    const fav=d=>best.some(b=>angDiff(d,b*22.5)<=34);const snowFav=up_snow.length?up_snow.filter(fav).length/up_snow.length:null;
+    const seaDirs=T.sea.map((s,d)=>s?COMP[d]:null).filter(Boolean);
+    terr=`<div class="card">${terrainSvg(T,prev700)}
+      <p><b>Highest ground:</b> ${r0(C.ln(hi[0])).toLocaleString()} ${C.lnU()} to the ${COMP[hi[1]]}, ${r0(C.ln(hi[0]-T.c)).toLocaleString()} ${C.lnU()} above you.${seaDirs.length?` <b>Open sea</b> to the ${seaDirs[0]}${seaDirs.length>1?'–'+seaDirs[seaDirs.length-1]:''}.`:''}</p>
+      <p><b>Best upslope winds:</b> from the ${best.map(d=>COMP[d]).join(', ')}. Air pushed from there rises up to ${r0(C.ln(Math.max(...T.lift))).toLocaleString()} ${C.lnU()} as it reaches you, cooling and squeezing out moisture.</p>
+      <p><b>Red arrow:</b> average wind at 10,000 ft over the next 7 days, from the ${compass(prev700)}.${snowFav!=null?` During forecast precipitation, ${Math.round(snowFav*100)}% of hours have upslope-favored flow${snowFav>=.6?': expect the mountains to overperform the models.':snowFav<=.25?': flow is wrong for orographic boost, so totals may run light.':'.'}`:''}</p></div>`}
+  // diurnal (sea breeze) — mean wind by hour of day
+  const hrs=new Array(24).fill(0).map(()=>[]);for(let i=i0;i<Math.min(h.time.length,i0+168);i++){const hr=new Date(P(h.time[i])).getUTCHours();hrs[hr].push([h.wind_direction_10m[i],h.wind_speed_10m[i]])}
+  const diur=hrs.map(a=>{if(!a.length)return null;const d=vmean(a);const s=a.reduce((x,y)=>x+(y[1]||0),0)/a.length;return[d,s]});
+  const dstrip=`<div class="card"><b>Daily wind cycle</b><span class="small mute" style="display:block">Average wind by hour, next 7 days. Arrows point where the wind blows to.</span><div class="diur">${diur.map((x,hr)=>hr%2?'':`<div><span>${hh(Date.UTC(2000,0,1,hr))}</span>${x?arrow(x[0]):''}<b>${x?r0(C.w(x[1])):'–'}</b></div>`).join('')}</div><span class="small mute">${C.wU()}. ${(()=>{const am=diur[6],pm=diur[15];if(!am||!pm)return '';const sh=angDiff(am[0],pm[0]);return sh>=90?`Wind swings ${r0(sh)}° between dawn (${compass(am[0])}) and mid-afternoon (${compass(pm[0])}): a thermal cycle like a sea or valley breeze.`:`Little daily swing: big-weather winds dominate.`})()}</span></div>`;
+  // atmosphere now
+  const T=[h.temperature_2m[i0],h.temperature_850hPa?.[i0],h.temperature_700hPa?.[i0],h.temperature_500hPa?.[i0],h.temperature_300hPa?.[i0]];
+  const Z=[(spot.elev??F.elevation),h.geopotential_height_850hPa?.[i0],h.geopotential_height_700hPa?.[i0],h.geopotential_height_500hPa?.[i0],h.geopotential_height_300hPa?.[i0]];
+  const keep=Z.map((z,k)=>z!=null&&T[k]!=null&&z>=Z[0]-50?k:-1).filter(k=>k>=0);const Ts=keep.map(k=>T[k]),Zs=keep.map(k=>Z[k]);
+  const lapse=T[2]!=null&&T[3]!=null&&Z[2]&&Z[3]?(T[2]-T[3])/((Z[3]-Z[2])/1000):null;
+  const d12=hAt(Ts,Zs,-12),d18=hAt(Ts,Zs,-18),fz=hAt(Ts,Zs,0);
+  const inv=Z[0]<(Z[2]||0)-400&&T[2]!=null&&T[0]<T[2];
+  const pw=h.total_column_integrated_water_vapour?.[i0],cape=h.cape?.[i0],jet=h.wind_speed_250hPa?.[i0];
+  const p=h.pressure_msl||[];const dp3=p[i0]!=null&&p[i0-3]!=null?p[i0]-p[i0-3]:null;
+  const ftk=z=>z==null?'–':U==='us'?r0(z*3.281).toLocaleString()+' ft':r0(z).toLocaleString()+' m';
+  const tile=(k,v,s)=>`<div class="tile"><span>${k}</span><b>${v}</b><span>${s}</span></div>`;
+  const atm=`<div class="grid">
+   ${tile('Lapse rate 10k–18k ft',lapse==null?'–':r1(lapse)+' °C/km',lapse==null?'':lapse>=7.5?'Steep: convective snow bands, graupel, sudden squalls':lapse>=6?'Moderately unstable':'Stable: steady, even precipitation')}
+   ${tile('Dendrite zone (DGZ)',d12!=null&&d18!=null?ftk(d12)+'–'+ftk(d18):'–','−12 to −18°C, where the fluffiest crystals grow')}
+   ${tile('Freezing level',fz!=null?ftk(fz):(T[0]!=null&&T[0]<0?'Below you':'–'),'Rain below, snow above')}
+   ${tile('Inversion',inv?'Yes':'No',inv?'Air at 10,000 ft is warmer than here. Cold air is pooled in the valley':'Temperature falls with height, normal mixing')}
+   ${tile('Water in the air column',pw==null?'–':(U==='us'?r1(pw/25.4)+' in':r0(pw)+' mm'),pw==null?'':pw>=25?'Very moist (atmospheric-river levels in winter)':pw>=12?'Moist':pw>=6?'Average for winter':'Very dry')}
+   ${tile('Jet stream overhead',jet==null?'–':r0(jet/1.852)+' kt',jet==null?'':jet>=185?'Strong jet: storms move fast, wind aloft':jet>=110?'Moderate jet':'Weak jet: slow-moving patterns')}
+   ${tile('Pressure trend, 3 hr',dp3==null?'–':(dp3>0?'+':'−')+r1(Math.abs(dp3))+' hPa',dp3==null?'':dp3<=-2?'Falling fast: system approaching':dp3>=2?'Rising fast: clearing, wind':'Steady')}
+   ${tile('Storm energy (CAPE)',cape==null?'–':r0(cape)+' J/kg',cape==null?'':cape>=1000?'Strong thunderstorm potential':cape>=250?'Some thunder possible':'Little or none')}
+  </div>`;
+  el.innerHTML=`${terr}
+   <h3>Prevailing winds</h3><div class="roses">${rose(sfc,'Ground, next 7 days','Forecast hourly wind')}${rose(up,'10,000 ft, next 7 days','Storm-steering level')}${CLIM?rose(CLIM.rows,'Ground, normal for '+CLIM.months,'Daily dominant wind, '+CLIM.years+' (ERA5)'):''}</div>
+   ${dstrip}
+   <h3>The atmosphere overhead right now</h3><div class="card">${profileSvg(i0)}<p class="small mute" style="margin:4px 0 0">Temperature by height from the model's pressure levels. Blue band: dendritic growth zone. Dashed line: freezing.</p></div>
+   ${atm}
+   ${geoNotes(TER)}`;
+}
+
 /* ---------- locations ---------- */
 function persistSpot(){const i=spots.findIndex(s=>s.id===spot.id);if(i>=0){spots[i]=spot;saveSpots()}store.set('sky.last',spot)}
 function renderSaved(){
@@ -720,11 +1048,14 @@ function gps(){
 }
 function alertMsg(m){$('#pSub').textContent=m}
 $('#gpsBtn').onclick=gps;
-$('#unitBtn').onclick=()=>{U=U==='us'?'metric':'us';store.set('sky.units',U);renderAll()};
-document.querySelector('.acts').onclick=e=>{const b=e.target.closest('[data-a]');if(!b||!F)return;curAct=b.dataset.a;spot.act=curAct;persistSpot();renderHeader();renderAct();if(curAct==='ski')loadAvy(spot,token)};
+$('#unitBtn').onclick=()=>{U=U==='us'?'metric':'us';store.set('sky.units',U);renderAll();if(GRID){renderMapCtl();renderLegend();drawField();mapInfo()}};
+document.querySelector('.acts').onclick=e=>{const b=e.target.closest('[data-a]');if(!b||!F)return;curAct=b.dataset.a;spot.act=curAct;persistSpot();renderHeader();renderAct();renderTop();if(curAct==='ski')loadAvy(spot,token)};
 document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'&&spot&&F&&Date.now()-lastLoad>15*6e4)load(spot)});
 
 
+let mapStale=true,mapVis=false,frontsDone=0;
+function maybeMap(){if(mapVis&&mapStale&&F){mapStale=false;initMap()}}
+try{new IntersectionObserver(es=>{mapVis=es.some(e=>e.isIntersecting);maybeMap()},{rootMargin:'400px'}).observe($('#mapSec'))}catch(e){mapVis=true}
 /* ---------- start ---------- */
 const last=store.get('sky.last',null);
 if(last&&!last.gps)load(last);else gps();
