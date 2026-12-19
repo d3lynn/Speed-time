@@ -91,7 +91,10 @@ table{border-collapse:collapse;width:100%;font-size:14px}th,td{padding:7px 6px;t
 .sky{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:14px}
 .card{background:var(--card);border-radius:14px;padding:14px}.card svg.arc{width:100%;height:auto;display:block}
 .kv{display:grid;grid-template-columns:1fr auto;gap:2px 10px;font-size:14px}.kv b{text-align:right}
-.moonrow{display:flex;gap:14px;align-items:center}.moonrow svg{width:86px;height:86px;flex:none}
+.moonrow{display:flex;gap:16px;align-items:center}.moonrow>svg{width:130px;height:130px;flex:none}.card.wide{grid-column:1/-1}
+.sts{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:8px;margin-top:12px}.st{background:var(--bg);border-radius:10px;padding:8px 10px}.st span{display:block;font-size:13px;color:var(--mute)}.st b{display:block;font-size:19px;line-height:1.25}
+.phs{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;margin-top:14px;text-align:center}.ph svg{width:44px;height:44px;display:block;margin:0 auto 4px}.ph b{display:block;font-size:14px}.ph span{display:block;font-size:13px;color:var(--mute)}
+
 </style>
   <section class="sec"><h2>Sun &amp; moon</h2><div class="sky" id="sky"></div></section>
   <section class="sec" id="tideSec" hidden><h2>Tides</h2><div id="tides"></div></section>
@@ -235,7 +238,7 @@ const PRESETS=[
   {id:'p-say',name:'Sayulita',sub:'Nayarit, Mexico',lat:20.869,lon:-105.441,elev:null,facing:270,act:'surf'}
 ];
 let spots=store.get('sky.spots',null)||PRESETS.slice();
-let lastLoad=0, spot=null, F=null, MAR=null, POW=null, NWS=null, TIDE=null, AVY=null, token=0;
+let SNOW=null, lastLoad=0, spot=null, F=null, MAR=null, POW=null, NWS=null, TIDE=null, AVY=null, token=0;
 const saveSpots=()=>store.set('sky.spots',spots);
 const isCoastal=()=>!!(MAR&&MAR.coastal);
 
@@ -248,7 +251,7 @@ const MAR_H='wave_height,wave_period,wave_direction,wind_wave_height,swell_wave_
 
 async function load(s){
   spot=s;const my=++token;store.set('sky.last',s);lastLoad=Date.now();
-  F=MAR=POW=NWS=TIDE=AVY=null;
+  F=MAR=POW=NWS=TIDE=AVY=SNOW=null;
   $('#pName').textContent=s.name;$('#pSub').textContent='Loading…';
   $('#tideSec').hidden=true;$('#nwsSec').hidden=true;$('#alerts').innerHTML='';
   const ll=`latitude=${s.lat}&longitude=${s.lon}&timezone=auto`+(s.elev!=null?`&elevation=${s.elev}`:'');
@@ -262,6 +265,7 @@ async function load(s){
   J(`https://marine-api.open-meteo.com/v1/marine?latitude=${s.lat}&longitude=${s.lon}&timezone=auto&hourly=${MAR_H}&past_days=1&forecast_days=7`).then(m=>{MAR=prepMarine(m,s);if(MAR.coastal&&!s.act&&my===token){curAct='surf'}done();if(MAR.coastal)loadTides(s,my)}).catch(()=>{MAR={coastal:false};done()});
   J(`https://api.open-meteo.com/v1/forecast?${ll}&hourly=precipitation,rain,showers,snowfall,temperature_2m,temperature_850hPa,temperature_700hPa&models=${POW_M.map(m=>m[0]).join(',')}&past_days=1&forecast_days=7`).then(p=>{POW=p;done()}).catch(()=>{POW={err:1};done()});
   loadNWS(s,my);
+  if(nearBoat(s))J('snow.json?t='+Date.now()).then(d=>{SNOW=d;if(my===token&&curAct==='ski')renderAct()}).catch(()=>{SNOW={err:1};if(my===token&&curAct==='ski')renderAct()});
   if(curAct==='ski')loadAvy(s,my);
 }
 function autoAct(){
@@ -382,21 +386,63 @@ function renderDays(){
 }
 
 /* ---------- render: sun & moon ---------- */
-function moonSvg(f,phase,south){
-  const r=40,cx=43,cy=43,rx=Math.abs(1-2*f)*r,wax=phase<.5;
-  let sweep;if(wax)sweep=f<.5?0:1;else sweep=f<.5?1:0;
-  const first=wax?1:0;
-  const d=`M${cx} ${cy-r} A${r} ${r} 0 0 ${first} ${cx} ${cy+r} A${rx} ${r} 0 0 ${sweep} ${cx} ${cy-r}Z`;
-  return `<svg viewBox="0 0 86 86" aria-hidden="true"><circle cx="${cx}" cy="${cy}" r="${r}" fill="currentColor" fill-opacity=".12"/><path d="${d}" fill="#f5e7b5" ${south?`transform="translate(86 0) scale(-1 1)"`:''}/></svg>`;
+let MID=0;
+function moonSvg(f,phase,south,big){
+  const r=50,c=60,rx=Math.abs(1-2*f)*r,wax=phase<.5,id='m'+(MID++);
+  const sweep=wax?(f<.5?0:1):(f<.5?1:0),first=wax?1:0;
+  const lit=`M${c} ${c-r} A${r} ${r} 0 0 ${first} ${c} ${c+r} A${rx.toFixed(2)} ${r} 0 0 ${sweep} ${c} ${c-r}Z`;
+  const maria=[[44,42,13],[66,40,8],[73,55,9],[87,45,5],[81,68,6],[48,73,7],[33,58,13],[58,62,5]].map(m=>`<circle cx="${m[0]}" cy="${m[1]}" r="${m[2]}" fill="#a3987c" fill-opacity=".32"/>`).join('');
+  const craters=[[52,92,2.6],[40,30,1.6],[70,80,1.8],[90,60,1.4],[30,80,1.5]].map(m=>`<circle cx="${m[0]}" cy="${m[1]}" r="${m[2]}" fill="#fffdf2" fill-opacity=".8"/>`).join('');
+  return `<svg viewBox="0 0 120 120" aria-hidden="true"><defs>
+   <radialGradient id="${id}g" cx="42%" cy="38%" r="70%"><stop offset="0" stop-color="#fffaf0"/><stop offset=".7" stop-color="#ece2c4"/><stop offset="1" stop-color="#c9bd98"/></radialGradient>
+   <radialGradient id="${id}h" r="50%"><stop offset=".78" stop-color="#fff3c4" stop-opacity="${(.35*f).toFixed(2)}"/><stop offset="1" stop-color="#fff3c4" stop-opacity="0"/></radialGradient>
+   <clipPath id="${id}c"><path d="${lit}"/></clipPath></defs>
+   ${big?`<circle cx="60" cy="60" r="60" fill="url(#${id}h)"/>`:''}
+   <g ${south?'transform="rotate(180 60 60)"':''}>
+    <circle cx="60" cy="60" r="${r}" fill="#262b38"/><g opacity=".22">${maria}</g>
+    <g clip-path="url(#${id}c)"><circle cx="60" cy="60" r="${r}" fill="url(#${id}g)"/>${maria}${craters}</g>
+    <circle cx="60" cy="60" r="${r}" fill="none" stroke="#000" stroke-opacity=".15"/>
+   </g></svg>`;
 }
 const phaseName=p=>p<.03||p>.97?'New moon':p<.22?'Waxing crescent':p<.28?'First quarter':p<.47?'Waxing gibbous':p<.53?'Full moon':p<.72?'Waning gibbous':p<.78?'Last quarter':'Waning crescent';
-function nextPhase(target){ /* target .5 full, 0 new */
-  let t=Date.now(),prev=SC.illum(new Date(t)).phase;
-  for(let i=1;i<=31*8;i++){const tt=t+i*3*HR;const p=SC.illum(new Date(tt)).phase;
-    const hit=target===0?(p<prev):(prev<.5&&p>=.5);
-    if(hit){let a=tt-3*HR,b=tt;for(let k=0;k<20;k++){const m=(a+b)/2,pm=SC.illum(new Date(m)).phase;const before=target===0?pm>.5:pm<.5;if(before)a=m;else b=m}return b}
+function nextPhaseAt(target){
+  const ph=ms=>SC.illum(new Date(ms)).phase;
+  const crossed=(a,b)=>target===0?b<a-.5:(a<target&&b>=target);
+  let t=Date.now(),prev=ph(t);
+  for(let i=1;i<=31*8;i++){const tt=t+i*3*HR,p=ph(tt);
+    if(crossed(prev,p)){let lo=tt-3*HR,hi=tt;const pl=ph(lo);for(let k=0;k<22;k++){const m=(lo+hi)/2;if(crossed(pl,ph(m)))hi=m;else lo=m}return hi}
     prev=p}
   return null;
+}
+function skyChart(lat,lon,m0){
+  const step=10*6e4,n=144;const sun=[],moon=[];let stops='';
+  const CS=[[-90,[8,12,32]],[-18,[11,16,38]],[-12,[24,34,74]],[-6,[43,58,117]],[-2,[106,111,176]],[0,[240,138,93]],[4,[246,178,107]],[10,[159,208,245]],[30,[90,169,236]],[90,[70,150,230]]];
+  const col=a=>{let i=1;while(i<CS.length-1&&a>CS[i][0])i++;const [a0,c0]=CS[i-1],[a1,c1]=CS[i];const t=clamp((a-a0)/(a1-a0),0,1);return 'rgb('+c0.map((v,k)=>Math.round(v+(c1[k]-v)*t)).join(',')+')'};
+  for(let i=0;i<=n;i++){const ms=m0+i*step,real=new Date(ms-OFF*1000);
+    const sa=SC.sunPos(real,lat,lon).altitude*180/Math.PI,ma=SC.moonPos(real,lat,lon).altitude*180/Math.PI;
+    stops+=`<stop offset="${(i/n).toFixed(4)}" stop-color="${col(sa)}"/>`;sun.push([ms,sa]);moon.push([ms,ma])}
+  const maxA=Math.max(30,...sun.map(p=>p[1]),...moon.map(p=>p[1]))+12,minA=-24;
+  const W=640,H=230,top=10,bot=196,yA=a=>top+(maxA-clamp(a,minA,maxA))/(maxA-minA)*(bot-top),X=ms=>(ms-m0)/DAY*W;
+  sun.forEach(p=>{p[2]=p[1];p[1]=yA(p[1]);p[0]=X(p[0])});moon.forEach(p=>{p[1]=yA(p[1]);p[0]=X(p[0])});
+  const bands=`<defs><linearGradient id="skyg" x1="0" x2="1" y1="0" y2="0">${stops}</linearGradient></defs><rect x="0" y="0" width="${W}" height="${bot}" fill="url(#skyg)"/>`;
+  const path=a=>a.map((p,i)=>(i?'L':'M')+p[0].toFixed(1)+' '+p[1].toFixed(1)).join(' ');
+  const hz=yA(0);let ticks='';for(let h=0;h<=24;h+=3){const x=X(m0+h*HR);ticks+=`<line x1="${x}" x2="${x}" y1="${bot}" y2="${bot+5}" stroke="currentColor" stroke-opacity=".5"/><text x="${clamp(x,10,W-14)}" y="${H-12}" font-size="13" text-anchor="middle" fill="currentColor" fill-opacity=".7">${h===24?'':hh(m0+h*HR)}</text>`}
+  const now=nowL(),realNow=new Date();const sx=X(now),sa=SC.sunPos(realNow,lat,lon).altitude*180/Math.PI,ma=SC.moonPos(realNow,lat,lon).altitude*180/Math.PI;
+  const il=SC.illum(realNow);
+  const peak=sun.reduce((a,b)=>b[2]>a[2]?b:a);
+  return `<svg viewBox="0 0 ${W} ${H}" style="width:100%;height:auto;display:block;border-radius:12px" aria-label="Sun and moon height across today">
+   ${bands}
+   <rect x="0" y="${hz}" width="${W}" height="${bot-hz}" fill="#0e1116" fill-opacity=".38"/>
+   <line x1="0" x2="${W}" y1="${hz}" y2="${hz}" stroke="#fff" stroke-opacity=".7"/>
+   <text x="6" y="${hz-6}" font-size="12" fill="#fff" fill-opacity=".85">horizon</text>
+   <path d="${path(moon)}" fill="none" stroke="#e8ecf5" stroke-width="2" stroke-dasharray="5 5" stroke-opacity=".75"/>
+   <path d="${path(sun)}" fill="none" stroke="#ffd166" stroke-width="3"/>
+   <text x="${peak[0]}" y="${peak[1]-10}" font-size="13" fill="#fff" text-anchor="middle">${hm(m0+(peak[0]/W)*DAY)} · ${Math.round(peak[2])}° high</text>
+   <line x1="${sx}" x2="${sx}" y1="0" y2="${bot}" stroke="#fff" stroke-opacity=".5" stroke-dasharray="2 4"/>
+   <circle cx="${sx}" cy="${yA(ma)}" r="9" fill="#e8ecf5" stroke="#0e1116" stroke-opacity=".3"/>
+   <circle cx="${sx}" cy="${yA(sa)}" r="16" fill="#ffd166" fill-opacity=".3"/><circle cx="${sx}" cy="${yA(sa)}" r="9" fill="#ffd166"/>
+   ${ticks}</svg>
+   <div class="small mute" style="display:flex;gap:16px;flex-wrap:wrap;margin-top:6px"><span><b style="color:#e0a500">━</b> Sun path</span><span><b>┅</b> Moon path (${Math.round(il.fraction*100)}% lit)</span><span>Sky color shows night, twilight, golden hour and day</span></div>`;
 }
 function renderSky(){
   const lat=spot.lat,lon=spot.lon,n=nowL(),m0=midnight(n);
@@ -405,25 +451,26 @@ function renderSky(){
   const L=k=>toL(st[k]);
   const len=(st.sunset-st.sunrise)/6e4,lenY=(sy.sunset-sy.sunrise)/6e4,dl=len-lenY;
   const fmtLen=x=>isFinite(x)?`${Math.floor(x/60)}h ${Math.round(x%60)}m`:'–';
-  const pos=SC.sunPos(new Date(),lat,lon);
-  const rise=L('sunrise'),set=L('sunset');const frac=clamp((n-rise)/(set-rise),0,1);const up=n>rise&&n<set;
-  const ax=20+frac*260,ay=110-Math.sin(frac*Math.PI)*90;
-  const arc=`<svg class="arc" viewBox="0 0 300 130" aria-hidden="true"><path d="M20 110 Q150 -70 280 110" fill="none" stroke="currentColor" stroke-opacity=".25" stroke-dasharray="4 5"/><line x1="0" y1="110" x2="300" y2="110" stroke="currentColor" stroke-opacity=".3"/>${up?`<circle cx="${ax}" cy="${ay}" r="10" fill="#ffb400"/>`:''}<text x="20" y="127" font-size="12" fill="currentColor" text-anchor="middle">${hm(rise)}</text><text x="280" y="127" font-size="12" fill="currentColor" text-anchor="middle">${hm(set)}</text></svg>`;
+  const rise=L('sunrise'),set=L('sunset');
   const il=SC.illum(new Date()),mt=SC.moonTimes(new Date(m0-OFF*1000),lat,lon);
-  const nf=nextPhase(.5),nn=nextPhase(0);
+  const dist=SC.moonPos(new Date(),lat,lon).distance;
   const mrise=mt.rise?hm(toL(mt.rise)):(mt.alwaysUp?'Up all day':'None today'),mset=mt.set?hm(toL(mt.set)):(mt.alwaysDown?'Down all day':'None today');
+  const ph=[[0,'New'],[.25,'First qtr'],[.5,'Full'],[.75,'Last qtr']].map(([t,nm])=>({t,nm,ms:nextPhaseAt(t)})).filter(x=>x.ms).sort((a,b)=>a.ms-b.ms);
+  const strip=ph.map(x=>`<div class="ph">${moonSvg(x.t===0?0:x.t===.5?1:.5,x.t===0?.01:x.t,lat<0)}<b>${x.nm}</b><span>${md(toL(new Date(x.ms)))}</span><span>${hm(toL(new Date(x.ms)))}</span></div>`).join('');
+  const tile=(k,v,s)=>`<div class="st"><span>${k}</span><b>${v}</b>${s?`<span>${s}</span>`:''}</div>`;
   $('#sky').innerHTML=`
-  <div class="card">${arc}
-    <div class="kv"><span>Sunrise</span><b>${hm(rise)}</b><span>Sunset</span><b>${hm(set)}</b>
-    <span>Daylight</span><b>${fmtLen(len)} <span class="mute small">(${dl>=0?'+':'−'}${Math.abs(dl).toFixed(1)} min)</span></b>
-    <span>First light (civil dawn)</span><b>${hm(L('dawn'))}</b><span>Last light (civil dusk)</span><b>${hm(L('dusk'))}</b>
-    <span>Morning golden hour</span><b>${hm(rise)}–${hm(L('goldenHourEnd'))}</b><span>Evening golden hour</span><b>${hm(L('goldenHour'))}–${hm(set)}</b>
-    <span>Solar noon</span><b>${hm(L('solarNoon'))}</b><span>Sun now</span><b>${pos.altitude>0?r0(pos.altitude*180/Math.PI)+'° up, '+compass((pos.azimuth*180/Math.PI+180)%360):'Below horizon'}</b></div>
+  <div class="card wide">${skyChart(lat,lon,m0)}
+    <div class="sts">
+      ${tile('Sunrise',hm(rise),'First light '+hm(L('dawn')))}
+      ${tile('Sunset',hm(set),'Last light '+hm(L('dusk')))}
+      ${tile('Daylight',fmtLen(len),`${dl>=0?'+':'−'}${Math.abs(dl).toFixed(1)} min vs yesterday`)}
+      ${tile('Golden hour',hm(L('goldenHour'))+'–'+hm(set),'Morning '+hm(rise)+'–'+hm(L('goldenHourEnd')))}
+    </div>
   </div>
-  <div class="card"><div class="moonrow">${moonSvg(il.fraction,il.phase,lat<0)}<div><b style="font-size:20px">${phaseName(il.phase)}</b><div class="mute">${Math.round(il.fraction*100)}% lit · day ${(il.phase*29.53).toFixed(1)} of 29.5</div></div></div>
-    <div class="kv" style="margin-top:12px"><span>Moonrise</span><b>${mrise}</b><span>Moonset</span><b>${mset}</b>
-    <span>Next full moon</span><b>${nf?md(toL(new Date(nf)))+', '+hm(toL(new Date(nf))):'–'}</b><span>Next new moon</span><b>${nn?md(toL(new Date(nn)))+', '+hm(toL(new Date(nn))):'–'}</b>
-    <span>Tide pull</span><b>${(il.phase<.1||il.phase>.9||Math.abs(il.phase-.5)<.1)?'Spring tides (bigger range)':(Math.abs(il.phase-.25)<.1||Math.abs(il.phase-.75)<.1)?'Neap tides (smaller range)':'Moderate'}</b></div>
+  <div class="card wide"><div class="moonrow">${moonSvg(il.fraction,il.phase,lat<0,1)}<div><b style="font-size:22px">${phaseName(il.phase)}</b><div class="mute">${Math.round(il.fraction*100)}% lit · day ${(il.phase*29.53).toFixed(1)} of 29.5</div></div></div>
+     <div class="sts">${tile('Moonrise',mrise)}${tile('Moonset',mset)}${tile('Distance',U==='us'?Math.round(dist/1.609).toLocaleString()+' mi':Math.round(dist).toLocaleString()+' km',dist<360000?'Close: a supermoon':dist>404000?'Far: a micromoon':'')}</div>
+    <div class="phs">${strip}</div>
+    <p class="small mute" style="margin:8px 0 0">${(il.phase<.1||il.phase>.9||Math.abs(il.phase-.5)<.1)?'Near new or full moon: spring tides, the biggest tide range.':(Math.abs(il.phase-.25)<.06||Math.abs(il.phase-.75)<.06)?'Near a quarter moon: neap tides, the smallest tide range.':'Tide range is moderate this week.'}</p>
   </div>`;
 }
 
@@ -471,6 +518,45 @@ function renderAct(){
   if(curAct==='ski')renderSki();else if(curAct==='surf')renderSurf();else renderRide();
 }
 
+
+/* ---- measured snow depth (Steamboat) ---- */
+const nearBoat=s=>distKm(s.lat,s.lon,40.47,-106.82)<35;
+const inch=v=>v==null||!isFinite(v)?'–':U==='us'?r1(v)+'"':r0(v*2.54)+' cm';
+function spark(vals){
+  const v=vals.filter(x=>x!=null);if(v.length<3)return '';
+  const lo=Math.min(...v),hi=Math.max(...v),sp=(hi-lo)||1,W=140,H=40;
+  const pts=vals.map((x,i)=>x==null?null:[(i/(vals.length-1)*W).toFixed(1),(H-3-(x-lo)/sp*(H-6)).toFixed(1)]).filter(Boolean);
+  return `<svg viewBox="0 0 ${W} ${H}" style="width:100%;height:40px;display:block;margin-top:6px" aria-hidden="true"><path d="M${pts.map(p=>p.join(' ')).join(' L')} L${W} ${H} L0 ${H}Z" fill="var(--acc)" fill-opacity=".14"/><path d="M${pts.map(p=>p.join(' ')).join(' L')}" fill="none" stroke="var(--acc)" stroke-width="2"/></svg>`;
+}
+function stationCard(st,title,sub){
+  if(!st||!st.rows||!st.rows.length)return `<div class="tile"><span>${title}</span><b>–</b><span>No data right now</span></div>`;
+  const d=st.rows.map(r=>r[1]),w=st.rows.map(r=>r[2]);
+  const last=i=>{for(let k=i;k>=0;k--)if(d[k]!=null)return d[k];return null};
+  const L=d.length-1,now=last(L),d24=last(L-24),d7=last(0),swe=w.filter(x=>x!=null).pop();
+  const ch=(a,b)=>a==null||b==null?'–':(a-b>=0?'+':'−')+inch(Math.abs(a-b));
+  return `<div class="tile"><span>${title}</span><b>${inch(now)}</b><span>${sub}</span><span style="display:block;margin-top:4px">24 hr ${ch(now,d24)} · 7 day ${ch(now,d7)} · water ${inch(swe)}</span>${spark(d.filter((_,i)=>i%3===0))}</div>`;
+}
+function snowGround(){
+  if(!nearBoat(spot))return '';
+  let h='<h2>Snow on the ground</h2>';
+  if(!SNOW)return h+'<p class="mute">Loading snow reports…</p>';
+  if(SNOW.err)return h+'<p class="mute">The snow report file is not published yet. It updates every hour.</p>';
+  const R=SNOW.resort||{},S=SNOW.snotel||{};
+  if(R.summit!=null||R.mid!=null){
+    h+=`<h3>Steamboat Resort${R.date?` <span class="mute small">· report for ${esc(R.date)}</span>`:''}</h3><div class="grid">
+    <div class="tile"><span>Summit base</span><b>${inch(R.summit)}</b><span>Storm Peak area</span></div>
+    <div class="tile"><span>Mid-mountain base</span><b>${inch(R.mid)}</b><span>${esc(R.conditions||'')}</span></div>
+    <div class="tile"><span>New snow</span><b>${inch(R.new24)}</b><span>24 hr · 48 hr ${inch(R.new48)}${R.new72!=null?' · 3 day '+inch(R.new72):''}</span></div>
+    <div class="tile"><span>Season total</span><b>${inch(R.season)}</b><span>${R.lifts?'Lifts '+esc(R.lifts)+' · trails '+esc(R.trails||'–'):''}</span></div></div>`;
+  }else h+=`<p class="mute">Resort report unavailable on the last check. <a href="https://www.steamboat.com/the-mountain/mountain-report" style="color:var(--acc)">Open the resort's report</a></p>`;
+  h+=`<h3>Emerald Mountain and nearby stations</h3><div class="grid">
+   ${stationCard(S['457:CO:SNTL'],'Emerald Mountain (proxy)','Dry Lake SNOTEL, 8,240 ft, 6 mi NE of Emerald')}
+   ${stationCard(S['825:CO:SNTL'],'Buffalo Pass','Tower SNOTEL, 10,500 ft')}
+   ${stationCard(S['709:CO:SNTL'],'Rabbit Ears Pass','Rabbit Ears SNOTEL, 9,400 ft')}</div>
+   <p class="small mute">No gauge sits on Emerald, so Dry Lake stands in. It sits at about the same height as Emerald's upper trails, on the other side of the valley. Lower Emerald and Howelsen often hold less. SNOTEL depths come from USDA sensors every hour. The resort numbers come from steamboat.com. Checked ${SNOW.updated?hm(P(SNOW.updated.slice(0,16))+OFF*1000):'–'}.</p>`;
+  return h;
+}
+
 /* ---- ski / powder ---- */
 function kuchera(tc){const T=tc+273.15;let s=T>271.16?12+(271.16-T):12+2*(271.16-T);return clamp(s,3,25)}
 function powderModels(){
@@ -502,7 +588,7 @@ function powWord(inch){return inch<1?'Groomer day':inch<3?'Freshen up':inch<6?'S
 function renderSki(){
   const pm=powderModels(),n=nowL(),m0=midnight(n);
   const el=spot.elev!=null?spot.elev:F.elevation;
-  let html=`<h2>Powder predictor</h2>`;
+  let html=snowGround()+`<h2 style="margin-top:${nearBoat(spot)?'22px':'0'}">Powder predictor</h2>`;
   if(!pm){html+=`<p class="mute">${POW&&POW.err?'Model comparison unavailable right now.':'Loading six weather models…'}</p>`}
   else{
     // mornings: 4pm prior day to 9am
