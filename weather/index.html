@@ -766,7 +766,7 @@ function renderTop(){
     const b=rows.reduce((a,r)=>!a||r.score>a.score?r:a,null);
     if(b){head=`${scoreWord(b.score)} surf ${dayName(b.ms).toLowerCase()==='today'?'today':dayName(b.ms)} around ${hm(b.ms)}`;sub=`${r1(C.ln(b.hb))} ${C.lnU()} at ${r0(b.T)} seconds from the ${compass(b.dir)}, ${b.wl.toLowerCase()} wind.`}
   }
-  if(!head&&big&&big.med>=5){head=`${big.med>=15?'Powder alert':'Snow on the way'}: ${snF(big.lo)}–${snF(big.hi)} ${C.snU()} by ${dayName(big.D)} morning`;sub=`Six weather models. Most likely ${snF(big.med)} ${C.snU()}.`}
+  if(!head&&big&&big.med>=5){head=`${big.med>=15?'Powder alert':'Snow on the way'}: ${Math.floor(C.sn(big.lo))}–${Math.max(1,Math.ceil(C.sn(big.hi)))}\u00a0${C.snU()} by ${dayName(big.D)}\u00a0morning`;sub=`Six weather models. Most likely ${snF(big.med)} ${C.snU()}.`}
   if(!head&&on!=null&&on-i0<=48){head=`${kind} arrives ${when(on).replace('Today','today').replace('Tmrw','tomorrow')}`;sub=`Lasts about ${end-on+1} hours.`+(kind==='Snow'?` About ${r1(C.sn(evSnow))} ${C.snU()} in the base forecast.`:` About ${r1(C.mm(evRain))} ${C.mmU()}.`)}
   if(!head&&gust>=64){head=`Windy: gusts to ${r0(C.w(gust))} ${C.wU()} ${when(gi).replace('Today','today').replace('Tmrw','tomorrow')}`}
   if(!head){let dry=0;for(let k=ti;k<d.time.length;k++){if((d.precipitation_sum[k]||0)<1)dry++;else break}
