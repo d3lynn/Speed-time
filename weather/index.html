@@ -124,7 +124,7 @@ table{border-collapse:collapse;width:100%;font-size:14px}th,td{padding:7px 6px;t
       <li><b>Surf</b>: Open-Meteo marine (MeteoFrance, ECMWF WAM and NOAA GFS-Wave). Breaking height uses the Komar–Gaughan formula from swell height and period. Reef and sandbar shape change real heights.</li>
       <li><b>Tides</b>: <a href="https://tidesandcurrents.noaa.gov/">NOAA CO-OPS</a> harmonic predictions when a station is within 40 km. Elsewhere, a global ocean model (about 8 km grid). Not for navigation.</li>
       <li><b>US alerts, text forecast and forecaster discussion</b>: <a href="https://www.weather.gov/">NWS</a> api.weather.gov. <b>Avalanche danger</b>: <a href="https://avalanche.org/">avalanche.org</a> (CAIC for Colorado).</li>
-      <li><b>Weather map</b>: a grid of 99 forecast points from Open-Meteo (best-match models) every 3 hours, drawn on CARTO/OpenStreetMap tiles. Fronts: <a href="https://www.wpc.ncep.noaa.gov/">NOAA Weather Prediction Center</a> charts. Terrain: Copernicus 90 m elevation via Open-Meteo. Climate wind rose: ECMWF ERA5 reanalysis.</li>
+      <li><b>Weather map</b>: a grid of 143 forecast points from Open-Meteo (best-match models) every 3 hours, drawn on Esri/OpenStreetMap base tiles. Fronts: <a href="https://www.wpc.ncep.noaa.gov/">NOAA Weather Prediction Center</a> charts. Terrain: Copernicus 90 m elevation via Open-Meteo. Climate wind rose: ECMWF ERA5 reanalysis.</li>
       <li><b>Sun and moon</b>: computed on your phone from standard astronomical formulas (Meeus, via the SunCalc method). Accurate to about a minute.</li>
       <li>Add to Home Screen: in Safari tap Share, then Add to Home Screen.</li>
     </ul>
@@ -781,7 +781,7 @@ function loadLeaflet(){
 const LAYERS={sfc:{name:'Ground',sub:'Ground wind, temperature, rain/snow, pressure (isobars)'},l700:{name:'10,000 ft',sub:'700 hPa wind and temperature. Tight color bands mark fronts'},jet:{name:'Jet stream',sub:'250 hPa, about 34,000 ft. Color = wind speed'}};
 async function loadGrid(){
   const key=spot.lat.toFixed(2)+','+spot.lon.toFixed(2);if(GRID&&gridKey===key)return GRID;
-  const ny=9,nx=11,dLat=1.6,dLon=2.0,lat0=spot.lat+(ny-1)/2*dLat,lon0=spot.lon-(nx-1)/2*dLon;
+  const ny=11,nx=13,dLat=2.0,dLon=2.6,lat0=spot.lat+(ny-1)/2*dLat,lon0=spot.lon-(nx-1)/2*dLon;
   const la=[],lo=[];for(let j=0;j<ny;j++)for(let i=0;i<nx;i++){la.push((lat0-j*dLat).toFixed(2));lo.push((lon0+i*dLon).toFixed(2))}
   const v='pressure_msl,temperature_2m,wind_speed_10m,wind_direction_10m,precipitation,temperature_700hPa,wind_speed_700hPa,wind_direction_700hPa,wind_speed_250hPa,wind_direction_250hPa';
   const r=await J(`https://api.open-meteo.com/v1/forecast?latitude=${la.join(',')}&longitude=${lo.join(',')}&hourly=${v}&forecast_hours=75&temporal_resolution=hourly_3&timezone=GMT`);
@@ -826,7 +826,7 @@ function drawField(){
       const mx=(a.x+b.x)/2,my=(a.y+b.y)/2;if(!lab&&mx>20&&my>20&&mx<sz.x-30&&my<sz.y-20&&placed.every(p=>Math.hypot(p[0]-mx,p[1]-my)>70))lab=[mx,my]}
     c.stroke();if(lab){placed.push(lab);const tx=String(fmt(L));const w=c.measureText(tx).width+6;c.fillStyle='rgba(255,255,255,.85)';c.fillRect(lab[0]-w/2,lab[1]-8,w,16);c.fillStyle='#111';c.textAlign='center';c.textBaseline='middle';c.fillText(tx,lab[0],lab[1])}}
   // H / L centers
-  if(mapLayer==='sfc'){c.font='800 22px Figtree,system-ui,sans-serif';for(let j=1;j<G.ny-1;j++)for(let i=1;i<G.nx-1;i++){const v=field[j][i];if(v==null)continue;let mx=true,mn=true;for(let dj=-1;dj<=1;dj++)for(let di=-1;di<=1;di++){if(!dj&&!di)continue;const w=field[j+dj][i+di];if(w==null)continue;if(w>=v)mx=false;if(w<=v)mn=false}
+  if(mapLayer==='sfc'){c.font='800 22px Figtree,system-ui,sans-serif';for(let j=2;j<G.ny-2;j++)for(let i=2;i<G.nx-2;i++){const v=field[j][i];if(v==null)continue;let mx=true,mn=true,lo=1e9,hi=-1e9;for(let dj=-2;dj<=2;dj++)for(let di=-2;di<=2;di++){if(!dj&&!di)continue;const w=field[j+dj][i+di];if(w==null)continue;if(w>=v)mx=false;if(w<=v)mn=false;lo=Math.min(lo,w);hi=Math.max(hi,w)}if(mx&&v-lo<2)mx=false;if(mn&&hi-v<2)mn=false
     if(mx||mn){const p=map.latLngToContainerPoint([G.lat0-j*G.dLat,G.lon0+i*G.dLon]);c.fillStyle=mx?'#0a5cff':'#e6261f';c.fillText(mx?'H':'L',p.x,p.y-6);c.font='700 11px Figtree,system-ui';c.fillText(r0(v),p.x,p.y+12);c.font='800 22px Figtree,system-ui,sans-serif'}}}
   // spot marker
   const sp=map.latLngToContainerPoint([spot.lat,spot.lon]);c.fillStyle='#ffb400';c.strokeStyle='#111';c.lineWidth=2;c.beginPath();c.arc(sp.x,sp.y,6,0,7);c.fill();c.stroke();
@@ -881,7 +881,7 @@ async function initMap(){
   if(map){map.remove();map=null}
   box.innerHTML='';map=L.map(box,{zoomSnap:.5,worldCopyJump:true}).setView([spot.lat,spot.lon],5);
   const dark=matchMedia('(prefers-color-scheme: dark)').matches;
-  L.tileLayer(`https://{s}.basemaps.cartocdn.com/${dark?'dark':'light'}_all/{z}/{x}/{y}{r}.png`,{subdomains:'abcd',maxZoom:10,minZoom:3,attribution:'&copy; OpenStreetMap &copy; CARTO'}).addTo(map);
+  L.tileLayer(`https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/World_${dark?'Dark':'Light'}_Gray_Base/MapServer/tile/{z}/{y}/{x}`,{maxZoom:10,minZoom:3,attribution:'Tiles &copy; Esri, HERE, Garmin, &copy; OpenStreetMap contributors'}).addTo(map);
   fieldCv=document.createElement('canvas');partCv=document.createElement('canvas');
   for(const cv of[fieldCv,partCv]){cv.className='mapcv';box.appendChild(cv)}
   map.on('movestart zoomstart',()=>{cancelAnimationFrame(animId);partCv.getContext('2d').clearRect(0,0,partCv.width,partCv.height)});
