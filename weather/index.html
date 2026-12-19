@@ -1058,7 +1058,7 @@ function maybeMap(){if(mapVis&&mapStale&&F){mapStale=false;initMap()}}
 try{new IntersectionObserver(es=>{mapVis=es.some(e=>e.isIntersecting);maybeMap()},{rootMargin:'400px'}).observe($('#mapSec'))}catch(e){mapVis=true}
 /* ---------- start ---------- */
 const last=store.get('sky.last',null);
-if(last&&!last.gps)load(last);else gps();
+if(last&&!last.gps)load(last);else{load(last||spots[0]);gps()}
 }
 </script>
 </body>
