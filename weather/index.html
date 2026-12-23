@@ -32,6 +32,33 @@ button,select,input{font:inherit;font-size:16px;color:inherit}button{cursor:poin
 .pill{display:inline-block;padding:2px 10px;border-radius:99px;background:var(--card);font-size:13px;font-weight:600}
 details{border-top:1px solid var(--line);border-bottom:1px solid var(--line);margin-top:16px}details+details{border-top:0;margin-top:0}summary{font-weight:700;cursor:pointer;min-height:48px;display:flex;align-items:center;justify-content:space-between;gap:12px;list-style:none}summary::-webkit-details-marker{display:none}summary::after{content:"+";font-size:22px;font-weight:400;color:var(--mute)}details[open]>summary::after{content:"−"}details>:not(summary){margin-top:0}details[open]{padding-bottom:14px}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+
+/* ---- tactile controls ---- */
+.hbtn{background:linear-gradient(rgba(255,255,255,.24),rgba(255,255,255,.08));box-shadow:inset 0 1px 0 rgba(255,255,255,.35),inset 0 -1px 0 rgba(0,0,0,.15),0 2px 6px rgba(0,0,0,.25);transition:transform .08s,box-shadow .08s}
+.hbtn:active{transform:translateY(1px);box-shadow:inset 0 2px 5px rgba(0,0,0,.35)}
+.sw{position:relative;display:inline-flex;align-items:center;justify-content:flex-start;box-sizing:border-box;width:76px;min-width:76px;padding:4px;gap:0;background:rgba(0,0,0,.22);box-shadow:inset 0 2px 4px rgba(0,0,0,.35),0 1px 0 rgba(255,255,255,.12)}
+.sw span{position:relative;z-index:1;width:34px;line-height:36px;text-align:center;color:rgba(255,255,255,.7);transition:color .2s}
+.sw::before{content:"";position:absolute;top:4px;left:4px;width:34px;height:36px;border-radius:18px;background:linear-gradient(#fff,#e6ebf3);box-shadow:inset 0 1px 0 #fff,0 1px 1px rgba(0,0,0,.3),0 3px 6px rgba(0,0,0,.25);transition:transform .22s cubic-bezier(.3,1.4,.5,1)}
+.sw[aria-checked=true]::before{transform:translateX(34px)}
+.sw[aria-checked=false] span:first-child,.sw[aria-checked=true] span:last-child{color:var(--hdr)}
+.sw:active{transform:none}.sw:active::before{width:40px}.sw[aria-checked=true]:active::before{transform:translateX(28px)}
+.acts{box-shadow:inset 0 2px 6px rgba(0,0,0,.35),0 1px 0 rgba(255,255,255,.12)}
+.acts button{transition:background .15s,color .15s,transform .08s,box-shadow .15s}
+.acts button:active{transform:scale(.97)}
+.acts button[aria-pressed=true]{background:linear-gradient(#fff,#e6ebf3);box-shadow:inset 0 1px 0 #fff,0 1px 1px rgba(0,0,0,.25),0 4px 10px rgba(0,0,0,.25)}
+.seg{box-shadow:inset 0 1px 4px rgba(0,0,0,.16)}
+.seg button{transition:transform .08s,box-shadow .15s}.seg button:active{transform:scale(.97)}
+.seg button[aria-pressed=true]{background:linear-gradient(light-dark(#fff,#454f5e),light-dark(#f0f2f5,#363e4b));box-shadow:inset 0 1px 0 light-dark(#fff,rgba(255,255,255,.1)),0 1px 1px rgba(0,0,0,.2),0 3px 8px rgba(0,0,0,.14)}
+.btn{background:linear-gradient(color-mix(in srgb,var(--acc) 80%,#fff),var(--acc));box-shadow:inset 0 1px 0 rgba(255,255,255,.3),0 2px 0 color-mix(in srgb,var(--acc) 55%,#000),0 4px 10px rgba(0,0,0,.16);transition:transform .08s,box-shadow .08s}
+.btn:active{transform:translateY(2px);box-shadow:inset 0 2px 4px rgba(0,0,0,.25),0 0 0 transparent}
+.btn2{background:linear-gradient(light-dark(#fff,#2c333e),var(--card));color:var(--ink);box-shadow:inset 0 1px 0 light-dark(#fff,rgba(255,255,255,.08)),0 2px 0 var(--line),0 3px 8px rgba(0,0,0,.08)}
+summary::after{display:grid;place-items:center;flex:none;width:30px;height:30px;border-radius:15px;font-size:18px;line-height:1;background:linear-gradient(light-dark(#fff,#2c333e),var(--card));box-shadow:inset 0 1px 0 light-dark(#fff,rgba(255,255,255,.08)),0 1px 2px rgba(0,0,0,.2);transition:box-shadow .12s}
+details[open]>summary::after{box-shadow:inset 0 2px 4px rgba(0,0,0,.2)}
+.ctl select,.ctl input{box-shadow:inset 0 1px 3px rgba(0,0,0,.1)}
+input[type=range]{-webkit-appearance:none;appearance:none;height:8px;border-radius:4px;background:var(--card);box-shadow:inset 0 1px 3px rgba(0,0,0,.2)}
+input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:28px;height:28px;border-radius:14px;background:linear-gradient(#fff,#e6ebf3);border:1px solid rgba(0,0,0,.08);box-shadow:inset 0 1px 0 #fff,0 2px 5px rgba(0,0,0,.3)}
+input[type=range]::-moz-range-thumb{width:28px;height:28px;border-radius:14px;background:linear-gradient(#fff,#e6ebf3);border:1px solid rgba(0,0,0,.08);box-shadow:0 2px 5px rgba(0,0,0,.3)}
+@media (prefers-reduced-motion:reduce){.sw::before,.acts button,.seg button,.btn,.hbtn{transition:none}}
 </style>
 </head>
 <body data-act="ski">
@@ -56,7 +83,7 @@ header{background:linear-gradient(170deg,color-mix(in srgb,var(--hdr) 78%,#000) 
     <div class="top">
       <button class="place" id="placeBtn" aria-label="Change location"><b id="pName">Loading…</b><span id="pSub">Finding your spot</span></button>
       <button class="hbtn" id="gpsBtn" aria-label="Use my location">GPS</button>
-      <button class="hbtn" id="unitBtn" aria-label="Switch units">°F</button>
+      <button class="hbtn sw" id="unitBtn" role="switch" aria-label="Use Celsius" aria-checked="false"><span>°F</span><span>°C</span></button>
     </div>
     <div class="now" id="now"><div class="big" style="opacity:.35">–°</div><div class="nowtxt"></div></div>
     <div class="stats" id="stats"></div>
@@ -377,7 +404,7 @@ function renderHeader(){
   const c=F.current,d=F.daily;const ti=dayIdx();
   document.body.dataset.act=curAct;
   document.querySelectorAll('.acts button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.a===curAct));
-  $('#unitBtn').textContent=U==='us'?'°F':'°C';
+  $('#unitBtn').setAttribute('aria-checked',U!=='us');
   const el=spot.elev!=null?spot.elev:F.elevation;
   $('#pName').textContent=spot.name;
   $('#pSub').textContent=[spot.sub,`${r0(C.ln(el)).toLocaleString()} ${C.lnU()}`].filter(Boolean).join(' · ');
@@ -503,7 +530,7 @@ function renderSky(){
   <div class="card wide"><div class="moonrow">${moonSvg(il.fraction,il.phase,lat<0,1)}<div><b style="font-size:22px">${phaseName(il.phase)}</b><div class="mute">${Math.round(il.fraction*100)}% lit · day ${(il.phase*29.53).toFixed(1)} of 29.5</div></div></div>
      <div class="sts">${tile('Moonrise',mrise)}${tile('Moonset',mset)}${tile('Distance',U==='us'?Math.round(dist/1.609).toLocaleString()+' mi':Math.round(dist).toLocaleString()+' km',dist<360000?'Close: a supermoon':dist>404000?'Far: a micromoon':'')}</div>
     <div class="phs">${strip}</div>
-    <p class="small mute" style="margin:8px 0 0">${(il.phase<.1||il.phase>.9||Math.abs(il.phase-.5)<.1)?'Near new or full moon: spring tides, the biggest tide range.':(Math.abs(il.phase-.25)<.06||Math.abs(il.phase-.75)<.06)?'Near a quarter moon: neap tides, the smallest tide range.':'Tide range is moderate this week.'}</p>
+    ${isCoastal()?`<p class="small mute" style="margin:8px 0 0">${(il.phase<.1||il.phase>.9||Math.abs(il.phase-.5)<.1)?'Near new or full moon: spring tides, the biggest tide range.':(Math.abs(il.phase-.25)<.06||Math.abs(il.phase-.75)<.06)?'Near a quarter moon: neap tides, the smallest tide range.':'Tide range is moderate this week.'}</p>`:''}
   </div>`;
 }
 
@@ -746,7 +773,7 @@ function renderSki(){
     const spread=best?best.hi-best.lo:0;const conf=!best||best.hi<1?'':spread<=Math.max(2.5,best.med*.5)?'Models agree':spread<=Math.max(5,best.med)?'Models roughly agree':'Models disagree, so confidence is low';
     const top=best&&best.med>=1;
     html+=`<p class="eyebrow" style="margin-top:4px">${top?'Best morning in the next 7 days':'Next 7 days'}</p>
-    <div class="hero2"><span class="n">${snF(top?best.med:0)}<small style="font-size:24px;letter-spacing:0"> ${C.snU()}</small></span><div><div class="verdict">${top?powWord(inch):'No real snow coming'}</div><div class="mute">${top?when(best)+', 4pm to 9am · range '+snF(best.lo)+'–'+snF(best.hi)+' '+C.snU():'Every morning stays under 1 '+C.snU()+' in the models'}</div></div></div>
+    <div class="hero2"><span class="n">${snF(top?best.med:0)}<small style="font-size:24px;letter-spacing:0"> ${C.snU()}</small></span><div><div class="verdict">${top?powWord(inch):'No real snow coming'}</div><div class="mute">${top?when(best)+', 4pm to 9am · range '+Math.round(C.sn(best.lo))+'–'+Math.max(1,Math.round(C.sn(best.hi)))+' '+C.snU():'Every morning stays under 1 '+C.snU()+' in the models'}</div></div></div>
     <p>${[conf,q&&best.hi>=1?slrWord(q)+` (about ${Math.round(q)}:1 snow to water)`:''].filter(Boolean).join('. ')}${top&&best!==nextM?`${conf||q?'. ':''}Next morning: ${when(nextM).toLowerCase()}, ${snF(nextM.med)} ${C.snU()}.`:''}</p>
     <h3>Overnight snow, by morning</h3><div class="bars">${mornings.map(x=>`<div class="row"${x.b<=n?' style="opacity:.55"':''}><b>${x.b<=n?'Last night':x.k===0?'This AM':dayName(x.D)+' AM'}</b><div class="track"><i style="left:${x.lo/mx*100}%;width:${(x.hi-x.lo)/mx*100}%"></i><em style="width:${x.med/mx*100}%;opacity:.9"></em></div><span>${snF(x.med)} ${C.snU()} <span class="mute small">${snF(x.lo)}–${snF(x.hi)}</span></span></div>`).join('')}</div>
     <p class="small mute">Solid bar: the middle of six models. Pale band: lowest to highest.</p>
@@ -756,16 +783,15 @@ function renderSki(){
   html+='<div id="feel"></div>';
   // mountain conditions today
   const h=F.hourly,i0=hourIdx();const day=[];for(let i=i0;i<h.time.length&&P(h.time[i])<midnight(n)+DAY;i++)day.push(i);
-  const g=Math.max(...day.map(i=>h.wind_gusts_10m[i]||0)),cl=median(day.filter(i=>h.is_day[i]).map(i=>h.cloud_cover[i])),fz=median(day.map(i=>h.freezing_level_height[i]));
-  const sd=h.snow_depth[i0];const past24=sum(h.snowfall.slice(Math.max(0,i0-24),i0+1));
-  const gm=C.w(g);
-  html+=`<h3>On the mountain today</h3><div class="grid">
-   <div class="tile"><b>${r0(gm)} ${C.wU()}</b><span>Peak gusts${g>=72?' · lift holds likely':g>=56?' · some lift holds possible':''}</span></div>
-   <div class="tile"><b>${cl==null?'–':cl<25?'Bluebird':cl<60?'Mixed sun':'Flat light'}</b><span>${r0(cl)}% cloud in daylight</span></div>
-   <div class="tile"><b>${r0(C.ln(fz)).toLocaleString()} ${C.lnU()}</b><span>Freezing level${fz!=null&&el!=null&&fz>el?' · above you, watch for rain or crust':''}</span></div>
-   <div class="tile"><b>${r1(C.sn(past24))} ${C.snU()}</b><span>Last 24 hr (modeled)</span></div>
-   <div class="tile"><b>${sd==null?'–':r0(U==='us'?sd*39.37:sd*100)} ${C.snU()}</b><span>Snow depth (model)</span></div>
-  </div>`;
+  let dl=day.filter(i=>h.is_day[i]),dlab='today';if(!dl.length){dl=h.time.map((t,i)=>i).filter(i=>P(h.time[i])>=midnight(n)+DAY&&P(h.time[i])<midnight(n)+2*DAY&&h.is_day[i]);dlab='tomorrow'}
+  const g=Math.max(...dl.map(i=>h.wind_gusts_10m[i]||0)),cl=median(dl.map(i=>h.cloud_cover[i])),fz=median(dl.map(i=>h.freezing_level_height[i]));
+  const sd=h.snow_depth[i0];const past24=sum(h.snowfall.slice(Math.max(0,i0-24),i0+1));const rep=SNOW&&SNOW.resort;
+  const tiles=[];
+  if(cl!=null)tiles.push([cl<25?'Bluebird':cl<60?'Mixed sun':'Flat light',`${r0(cl)}% cloud ${dlab}`]);
+  if(g>=56)tiles.push([g>=72?'Lift holds likely':'Lift holds possible',`Gusts to ${r0(C.w(g))} ${C.wU()} ${dlab}`]);
+  if(fz!=null&&el!=null&&fz>el)tiles.push(['Rain or crust risk',`Freezing level above the summit ${dlab}`]);
+  if(!rep){tiles.push([`${r1(C.sn(past24))} ${C.snU()}`,'New snow, last 24 hr (model)']);if(sd!=null)tiles.push([`${r0(U==='us'?sd*39.37:sd*100)} ${C.snU()}`,'Snow depth (model)'])}
+  if(tiles.length)html+=`<h3>On the mountain ${dlab}</h3><div class="grid">${tiles.map(t=>`<div class="tile"><b>${t[0]}</b><span>${t[1]}</span></div>`).join('')}</div>`;
   if(AVY&&!AVY.none&&!AVY.err){const lv=+AVY.danger_level;const cols=['#999','#50b848','#fff200','#f7941e','#ed1c24','#231f20'];
     html+=`<h3>Avalanche danger</h3><div class="tile" style="border-left:8px solid ${cols[lv>0?lv:0]}"><b>${lv>0?lv+' · '+esc(AVY.danger):'No rating'}</b><span>${esc(AVY.name||'')} · ${esc(AVY.center||'')}</span>${AVY.travel_advice?`<p class="small" style="margin:6px 0 0">${esc(AVY.travel_advice)}</p>`:''}${AVY.link?`<p class="small" style="margin:6px 0 0"><a href="${esc(AVY.link)}" style="color:var(--acc)">Full forecast</a></p>`:''}</div>`}
   // elevation control
@@ -870,7 +896,7 @@ function renderAwaySurf(){
   const t=awaySurfText(),mi=distKm(spot.lat,spot.lon,AWAY_SURF[0].lat,AWAY_SURF[0].lon);
   const m0=midnight(nowL()),cols=A.spots[0].days.filter(d=>d.D>=m0).slice(0,7);
   html+=`<p class="eyebrow" style="margin-top:4px">No ocean here · ${U==='us'?Math.round(mi*.621371).toLocaleString()+' mi':Math.round(mi).toLocaleString()+' km'} to Punta de Mita</p>
-  <p class="verdict" style="font-size:28px;line-height:1.15;margin:0 0 6px">${esc(t.head)}</p><p style="margin:0 0 16px">${esc(t.sub)}</p>
+  ${NWS&&NWS.alerts&&NWS.alerts.length?`<p class="verdict" style="font-size:24px;line-height:1.2;margin:0 0 6px">${esc(t.head)}</p><p style="margin:0 0 16px">${esc(t.sub)}</p>`:''}
   <div class="scroll"><table class="feel wide" aria-label="Best surf each day"><tr><th></th>${cols.map(d=>`<th>${dayName(d.D)}</th>`).join('')}</tr>
   ${A.spots.map(x=>`<tr><th scope="row">${x.s.short}</th>${cols.map(c=>{const d=x.days.find(y=>y.D===c.D);if(!d)return '<td></td>';const a=Math.round(15+d.score*8.5);return `<td aria-label="${x.s.short}, ${dayName(d.D)}: ${r1(C.ln(d.hb))} ${C.lnU()}, ${scoreWord(d.score)}" style="background:color-mix(in srgb,var(--acc) ${a}%,transparent);color:${d.score>=5?'#fff':'var(--ink)'}">${r1(C.ln(d.hb))}</td>`}).join('')}</tr>`).join('')}</table></div>
   <p class="small mute">Best daylight surf each day, in ${C.lnU()}. Darker means better: size, period and wind together.</p>
@@ -968,26 +994,26 @@ function renderTop(){
   const warn=NWS&&NWS.alerts&&NWS.alerts.find(a=>/warning/i.test(a.event))||NWS&&NWS.alerts&&NWS.alerts[0];
   const ti=dayIdx(),d=F.daily,hiT=d.temperature_2m_max[ti],hiN=d.temperature_2m_max[ti+1],hiN2=d.temperature_2m_max[ti+2];
   // headline
-  if(warn){head=warn.event;sub=warn.headline||''}
+  if(warn){head=warn.event;const d=warn.description||'',w=(d.match(/WHAT\.\.\.([\s\S]*?)(?:\n\s*\n|\*|$)/)||[])[1]||d.split('\n')[0]||'';const end=warn.ends||warn.expires;
+    sub=[w.replace(/\s+/g,' ').trim(),end?`Until ${dayWord(P(end.slice(0,16)))} ${hm(P(end.slice(0,16)))}.`:''].filter(Boolean).join(' ')}
   else if(curAct==='surf'&&MAR&&MAR.coastal){
     const rows=[];for(let i=0;i<MAR.t.length;i++){if(MAR.t[i]<n||MAR.t[i]>n+48*HR)continue;const s=surfAt(i);if(s.day)rows.push({ms:MAR.t[i],...s})}
     const b=rows.reduce((a,r)=>!a||r.score>a.score?r:a,null);
     if(b){head=`${scoreWord(b.score)} surf ${dayName(b.ms).toLowerCase()==='today'?'today':dayName(b.ms)} around ${hm(b.ms)}`;sub=`${r1(C.ln(b.hb))} ${C.lnU()} at ${r0(b.T)} seconds from the ${compass(b.dir)}, ${b.wl.toLowerCase()} wind.`}
   }
   if(!head&&curAct==='surf'&&MAR&&!MAR.coastal){const t=awaySurfText();if(t){head=t.head;sub=t.sub}}
-  if(!head&&big&&big.med>=5){head=`${big.med>=15?'Powder alert':'Snow on the way'}: ${Math.floor(C.sn(big.lo))}–${Math.max(1,Math.ceil(C.sn(big.hi)))}\u00a0${C.snU()} by ${dayName(big.D)}\u00a0morning`;sub=`Six weather models. Most likely ${snF(big.med)} ${C.snU()}.`}
+  if(!head&&big&&big.med>=5){head=`${big.med>=15?'Powder alert':'Snow on the way'}: ${Math.round(C.sn(big.lo))}–${Math.max(1,Math.round(C.sn(big.hi)))}\u00a0${C.snU()} by ${dayName(big.D)}\u00a0morning`;sub=on!=null&&kind==='Snow'?`Snow starts ${when(on).replace('Today','today').replace('Tmrw','tomorrow')}. Details in the powder predictor.`:'Details in the powder predictor.';var skipNext=on!=null&&kind==='Snow'}
   if(!head&&on!=null&&on-i0<=48){head=`${kind} arrives ${when(on).replace('Today','today').replace('Tmrw','tomorrow')}`;sub=`Lasts about ${end-on+1} hours.`+(kind==='Snow'?` About ${r1(C.sn(evSnow))} ${C.snU()} in the base forecast.`:` About ${r1(C.mm(evRain))} ${C.mmU()}.`)}
   if(!head&&gust>=64){head=`Windy: gusts to ${r0(C.w(gust))} ${C.wU()} ${when(gi).replace('Today','today').replace('Tmrw','tomorrow')}`}
   if(!head){let dry=0;for(let k=ti;k<d.time.length;k++){if((d.precipitation_sum[k]||0)<1)dry++;else break}
     const tr=hiN2!=null&&hiT!=null?hiN2-hiT:0;head=dry>=d.time.length-ti?`Dry for the next ${d.time.length-ti} days`:dry>1?`Dry for ${dry} days`:`${wx(d.weather_code[ti])[0]} today`;
     sub=tr<=-5?`Turning colder: highs drop ${r0(Math.abs(C.t(hiN2)-C.t(hiT)))}° by ${dayName(P(d.time[ti+2]))}.`:tr>=5?`Warming: highs climb ${r0(C.t(hiN2)-C.t(hiT))}° by ${dayName(P(d.time[ti+2]))}.`:`Highs near ${deg(hiT)}.`}
   // chips
-  if(on!=null)chips.push(['Next '+kind.toLowerCase(),when(on),on-i0>48?'':'']);else chips.push(['Next rain or snow','None in 7 days']);
+  if(on!=null){if(typeof skipNext==='undefined'||!skipNext)chips.push(['Next '+kind.toLowerCase(),when(on),''])}else chips.push(['Next rain or snow','None in 7 days']);
   if(fp)chips.push([fp.type==='cold'?'Cold front':'Warm front',when(fp.i),`At 10,000 ft: ${fp.dT<0?'−':'+'}${r0(Math.abs(fp.dT*(U==='us'?1.8:1)))}° and wind ${compass(fp.d0)} → ${compass(fp.d1)}`]);
   chips.push(['Peak gust, 24 hr',`${r0(C.w(gust))} ${C.wU()}`,when(gi)]);
   if(dp24!=null)chips.push(['Pressure, next 24 hr',`${dp24>0?'+':'−'}${r1(Math.abs(dp24))} hPa`,dp24<=-6?'Falling fast: storm coming':dp24<=-2?'Falling: unsettled':dp24>=4?'Rising: clearing, settling':'Steady']);
   const w7=h.wind_speed_700hPa?.[i0],d7=h.wind_direction_700hPa?.[i0];if(w7!=null)chips.push(['Wind at 10,000 ft',`${compass(d7)} ${r0(C.w(w7))} ${C.wU()}`,'Steers storms and ridge-top wind']);
-  if(AVY&&AVY.danger_level>0&&curAct==='ski')chips.push(['Avalanche (CAIC)',`${AVY.danger_level} · ${AVY.danger}`,'']);
   box.innerHTML=`<p class="eyebrow">The big picture <span class="mute" style="font-weight:600">· updated ${hm(nowL())}</span></p><h2 class="headline">${esc(head)}</h2>${sub?`<p class="lede">${esc(sub)}</p>`:''}<div class="chips">${chips.map(c=>`<div class="chip"><span>${esc(c[0])}</span><b>${esc(c[1])}</b>${c[2]?`<span>${esc(c[2])}</span>`:''}</div>`).join('')}</div>`;
 }
 
@@ -1119,7 +1145,7 @@ function renderFronts(){
   const el=$('#fronts');if(!el)return;const v=Math.floor(Date.now()/9e5);
   const imgs=[['Now','https://www.wpc.ncep.noaa.gov/sfc/namussfcwbg.gif','Latest surface analysis with station plots'],...[1,2,3,4,5,6].map((k,i)=>[['~6 hr','~12 hr','~18 hr','~24 hr','~36 hr','~48 hr'][i],`https://www.wpc.ncep.noaa.gov/basicwx/9${k}fndfd.gif`,'Forecast fronts, pressure and precip type'])];
   el.innerHTML=`<div class="fr" id="frScroll">${imgs.map(m=>`<figure><img loading="lazy" src="${m[1]}?v=${v}" alt="NOAA chart: ${esc(m[2])}"><figcaption><b>${m[0]}</b> · ${m[2]}</figcaption></figure>`).join('')}</div>
-  <div class="ctl"><button class="btn" id="frPrev" style="background:var(--card);color:var(--ink)">Previous</button><button class="btn" id="frNext" style="background:var(--card);color:var(--ink)">Next</button><a href="https://www.wpc.ncep.noaa.gov/html/fntcodes2.shtml" style="color:var(--acc)">How to read front symbols</a></div>
+  <div class="ctl"><button class="btn btn2" id="frPrev">Previous</button><button class="btn btn2" id="frNext">Next</button><a href="https://www.wpc.ncep.noaa.gov/html/fntcodes2.shtml" style="color:var(--acc)">How to read front symbols</a></div>
   <p class="small mute">Drawn by forecasters at NOAA's Weather Prediction Center. The exact valid time is printed in each chart's corner. Blue spikes = cold front, red bumps = warm front, purple = occluded, alternating = stationary, orange dashes = trough. US-focused; northern Mexico only.</p>`;
   const sc=$('#frScroll'),go=d=>sc.scrollBy({left:d*sc.clientWidth,behavior:'smooth'});$('#frPrev').onclick=()=>go(-1);$('#frNext').onclick=()=>go(1);
   sc.onkeydown=e=>{if(e.key==='ArrowRight')go(1);if(e.key==='ArrowLeft')go(-1)};sc.tabIndex=0;
@@ -1235,7 +1261,6 @@ function renderGeo(){
    ${tile('Inversion',inv?'Yes':'No',inv?'Air at 10,000 ft is warmer than here. Cold air is pooled in the valley':'Temperature falls with height, normal mixing')}
    ${tile('Water in the air column',pw==null?'–':(U==='us'?r1(pw/25.4)+' in':r0(pw)+' mm'),pw==null?'':pw>=25?'Very moist (atmospheric-river levels in winter)':pw>=12?'Moist':pw>=6?'Average for winter':'Very dry')}
    ${tile('Jet stream overhead',jet==null?'–':r0(jet/1.852)+' kt',jet==null?'':jet>=185?'Strong jet: storms move fast, wind aloft':jet>=110?'Moderate jet':'Weak jet: slow-moving patterns')}
-   ${tile('Pressure trend, 3 hr',dp3==null?'–':(dp3>0?'+':'−')+r1(Math.abs(dp3))+' hPa',dp3==null?'':dp3<=-2?'Falling fast: system approaching':dp3>=2?'Rising fast: clearing, wind':'Steady')}
    ${tile('Storm energy (CAPE)',cape==null?'–':r0(cape)+' J/kg',cape==null?'':cape>=1000?'Strong thunderstorm potential':cape>=250?'Some thunder possible':'Little or none')}
   </div>`;
   el.innerHTML=`${terr}
