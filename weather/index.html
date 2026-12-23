@@ -634,7 +634,8 @@ let FEEL=null,feelDay=null;
 function feelModel(){
   const h=F.hourly;if(!h||!h.direct_radiation||!h.time)return null;
   const N=h.time.length,t=h.time.map(P),sig=5.67e-8,CAP=11.7; // Wh/m² per °C, top 5 cm of snow at 400 kg/m³
-  const fs=[0];for(let i=0;i<N;i++)fs.push(fs[i]+(h.snowfall[i]||0));
+  const sr=T=>T<=-12?20:T<=-7?16:T<=-3?12:T<=0?10:7; // snow-to-water ratio by temperature
+  const fs=[0];for(let i=0;i<N;i++){const sf=h.snowfall[i]||0;fs.push(fs[i]+(sf>0?sf/.7*sr(h.temperature_2m[i]??-5)/10:0))}
   const fresh=(i,n)=>fs[i+1]-fs[Math.max(0,i-n+1)];
   const ts=[0];for(let i=0;i<N;i++)ts.push(ts[i]+(h.temperature_2m[i]??0));
   const mean48=i=>{const a=Math.max(0,i-47);return (ts[i+1]-ts[a])/(i+1-a)};
@@ -645,9 +646,9 @@ function feelModel(){
       const Ta=h.temperature_2m[i],Td=h.dew_point_2m[i]??Ta-5;if(Ta==null){out.push(null);continue}
       const U=Math.min(10,Math.max(1,(h.wind_speed_10m[i]||0)/3.6*.6)),c=(h.cloud_cover[i]||0)/100,s=sun[i];
       let beam=0;if(s.alt>.035){const ci=Math.cos(S)*Math.sin(s.alt)+Math.sin(S)*Math.cos(s.alt)*Math.cos((s.az-az)*Math.PI/180);beam=Math.min(1100,(h.direct_radiation[i]||0)*Math.max(0,ci)/Math.sin(s.alt))}
-      const inc=beam+(h.diffuse_radiation[i]||0)*(1+Math.cos(S))/2,alb=Math.max(.58,.86-.04*age[i]);
+      const inc=beam+(h.diffuse_radiation[i]||0)*(1+Math.cos(S))/2,alb=Math.max(crust?.58:.76,.86-(crust?.05:.02)*age[i]);
       const ea=6.112*Math.exp(17.62*Td/(243.12+Td)),TaK=Ta+273.15,ec=Math.min(1,1.24*Math.pow(ea/TaK,1/7)),lwin=(ec+(.98-ec)*c*c)*sig*TaK**4,Tdp=Math.min(-1,mean48(i));
-      const f24=fresh(i,24),f72=fresh(i,72);if(f24>=5){crust=false}
+      const f24=fresh(i,24),f72=fresh(i,72);if(f24>=5||f72>=8){crust=false}
       for(let k=0;k<4;k++){const Ts=E<0?Math.max(-35,E/CAP):0,es=6.112*Math.exp(22.46*Ts/(272.62+Ts));
         const Q=inc*(1-alb)+lwin-.98*sig*(Ts+273.15)**4+3*U*(Ta-Ts)+4.5*U*(ea-es)+3*(Tdp-Ts);
         E=Math.min(600,Math.max(-35*CAP,E+Q*.25))}
