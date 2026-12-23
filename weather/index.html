@@ -79,6 +79,9 @@ table{border-collapse:collapse;width:100%;font-size:14px}th,td{padding:7px 6px;t
 .arrow{display:inline-block;width:14px;height:14px;vertical-align:-2px}
 </style>
 <style>
+.feel{border-collapse:separate;border-spacing:3px;width:100%;table-layout:fixed;font-variant-numeric:tabular-nums}.feel th{font-size:12px;font-weight:600;color:var(--mute);padding:0 0 2px}.feel th[scope=row]{text-align:left;width:52px;font-size:13px}.feel td{height:34px;text-align:center;font-weight:700;font-size:14px;border-radius:6px}
+.flegend{display:flex;flex-wrap:wrap;gap:6px 14px;margin:10px 0 6px;font-size:13px}.flegend span,.rub td{white-space:normal}.flegend i,.rub i{display:inline-grid;place-items:center;width:20px;height:20px;border-radius:5px;font-style:normal;font-weight:700;font-size:12px;margin-right:6px;vertical-align:-5px}
+.rub{margin:8px 0 14px}.rub div{display:flex;gap:4px;border-top:1px solid var(--line);padding:10px 0}.rub p{margin:0;font-size:14px;line-height:1.45}.rub i{flex:none;margin-top:1px}
 .eyebrow{margin:0 0 6px;font-size:13px;font-weight:700;color:var(--acc)}.headline{font-size:32px;line-height:1.1;margin:0 0 8px;letter-spacing:-.6px;text-wrap:balance}.lede{margin:0 0 20px;color:var(--mute);font-size:17px}
 .chips{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 20px}.chip{border-top:1px solid var(--line);padding:12px 0 14px}.chip span{display:block;font-size:13px;line-height:1.4;color:var(--mute)}.chip b{display:block;font-size:18px;line-height:1.3;font-weight:700}
 @media(min-width:620px){.chips{grid-template-columns:repeat(3,minmax(0,1fr))}}
@@ -266,7 +269,7 @@ const saveSpots=()=>store.set('sky.spots',spots);
 const isCoastal=()=>!!(MAR&&MAR.coastal);
 
 /* ---------- loading ---------- */
-const FC_H='temperature_2m,apparent_temperature,relative_humidity_2m,dew_point_2m,precipitation_probability,precipitation,rain,showers,snowfall,snow_depth,weather_code,cloud_cover,visibility,wind_speed_10m,wind_direction_10m,wind_gusts_10m,uv_index,freezing_level_height,is_day,soil_moisture_0_to_1cm,pressure_msl,temperature_850hPa,temperature_700hPa,temperature_500hPa,temperature_300hPa,wind_speed_700hPa,wind_direction_700hPa,wind_speed_250hPa,geopotential_height_850hPa,geopotential_height_700hPa,geopotential_height_500hPa,geopotential_height_300hPa,total_column_integrated_water_vapour,cape';
+const FC_H='temperature_2m,shortwave_radiation,direct_radiation,diffuse_radiation,apparent_temperature,relative_humidity_2m,dew_point_2m,precipitation_probability,precipitation,rain,showers,snowfall,snow_depth,weather_code,cloud_cover,visibility,wind_speed_10m,wind_direction_10m,wind_gusts_10m,uv_index,freezing_level_height,is_day,soil_moisture_0_to_1cm,pressure_msl,temperature_850hPa,temperature_700hPa,temperature_500hPa,temperature_300hPa,wind_speed_700hPa,wind_direction_700hPa,wind_speed_250hPa,geopotential_height_850hPa,geopotential_height_700hPa,geopotential_height_500hPa,geopotential_height_300hPa,total_column_integrated_water_vapour,cape';
 const FC_C='temperature_2m,apparent_temperature,relative_humidity_2m,weather_code,wind_speed_10m,wind_direction_10m,wind_gusts_10m,precipitation,cloud_cover,pressure_msl,is_day';
 const FC_D='weather_code,temperature_2m_max,temperature_2m_min,precipitation_sum,precipitation_probability_max,snowfall_sum,wind_speed_10m_max,wind_gusts_10m_max,uv_index_max,sunrise,sunset,daylight_duration';
 const POW_M=[['ncep_nbm_conus','NBM','NWS blend'],['gfs_hrrr','HRRR','NOAA, 2 days'],['gfs_seamless','GFS','NOAA'],['ecmwf_ifs025','ECMWF','Europe'],['icon_seamless','ICON','Germany'],['gem_seamless','GEM','Canada']];
@@ -279,7 +282,7 @@ async function load(s){
   $('#tideSec').hidden=true;$('#nwsSec').hidden=true;$('#jumpTide').hidden=true;$('#jumpNws').hidden=true;$('#alerts').innerHTML='';
   const ll=`latitude=${s.lat}&longitude=${s.lon}&timezone=auto`+(s.elev!=null?`&elevation=${s.elev}`:'');
   const fcU=`https://api.open-meteo.com/v1/forecast?${ll}&current=${FC_C}&hourly=${FC_H}&daily=${FC_D}&past_days=2&forecast_days=10`;
-  try{F=await J(fcU)}catch(e){if(my!==token)return;$('#act').innerHTML='<h2>Could not load the forecast</h2><p class="mute">Check your signal and tap GPS or pick a spot. ('+esc(e.message)+')</p>';$('#pSub').textContent='Offline?';return}
+  try{F=await J(fcU);FEEL=null}catch(e){if(my!==token)return;$('#act').innerHTML='<h2>Could not load the forecast</h2><p class="mute">Check your signal and tap GPS or pick a spot. ('+esc(e.message)+')</p>';$('#pSub').textContent='Offline?';return}
   if(my!==token)return;
   OFF=F.utc_offset_seconds||0;
   if(!s.act)curAct=autoAct();else curAct=s.act;
@@ -613,6 +616,112 @@ function winSum(pm,mod,a,b){let s=0,n=0;for(let i=0;i<pm.t.length;i++){if(pm.t[i
 function snowQuality(pm,a,b){let w=0,s=0;for(const m of pm.models)for(let i=0;i<pm.t.length;i++){if(pm.t[i]>a&&pm.t[i]<=b){const v=m.snow[i];if(v&&v.swe>0){w+=v.swe;s+=v.swe*v.slr}}}return w?s/w:null}
 const slrWord=r=>r==null?'':r>=16?'Blower champagne powder':r>=12?'Light, dry powder':r>=9?'Medium-density snow':'Dense, heavy snow';
 function powWord(inch){return inch<1?'Groomer day':inch<3?'Freshen up':inch<6?'Soft day':inch<12?'Powder day':'Deep day'}
+// ---- Snow feel: surface energy balance by aspect ----
+const SF={
+ pow:['Powder',5,'#dde8ff','#18346f','Fresh, loose snow. Soft and quiet.','About 2 in or more in the last 24 hours, not yet warmed by sun.'],
+ pack:['Packed powder',4,'#b6cff7','#132d63','Recent snow, skied in. Dry, grippy, forgiving.','Snow in the last 3 days, or old snow near freezing that has not melted.'],
+ dry:['Cold, dry pack',3,'#86a6dc','#0c1f45','Old winter snow that never melted. Firm, grippy, squeaky when very cold.','No new snow and no melt. Feels the same at 9 as at 1.'],
+ dust:['Dust on crust',2,'#5f729b','#ffffff','A thin skiff of new snow over a frozen crust. Looks soft, skis hard.','Under 2 in of new snow on top of a melt-freeze crust.'],
+ ice:['Bulletproof',1,'#1b3277','#ffffff','Refrozen crust. Edges chatter and skitter.','Snow melted on an earlier day, then froze hard. Surface colder than 23°F (−5°C).'],
+ firm:['Firm',2,'#3d5ca6','#ffffff','Refrozen crust warming up. Holds a sharp edge.','The crust has warmed to between 23°F and 30°F (−5°C to −1°C).'],
+ edge:['Edgeable',3,'#a5dcb9','#0b3a20','Crust at the melting point. Carves clean: "hero snow".','Surface at about 32°F (0°C), with a thin film of water starting.'],
+ corn:['Corn',4,'#15803d','#ffffff','Top inch thawed into wet granules over a firm base. The spring sweet spot.','Steady melt has soaked the top layer, but not too deep.'],
+ heavy:['Heavy / mush',5,'#f2b14a','#422600','Too much melt. Sticky, slow, hard on knees. Wet slides possible on steep sunny slopes.','Melt keeps going after corn, or sun hits new snow.'],
+ rain:['Rain-wet',5,'#e58a52','#2a1000','Rain on snow. Heavy now, ice once it freezes.','Rain falling with air above freezing.']
+};
+const SFQ={pow:10,corn:9,pack:8,edge:7,dry:6,heavy:4,firm:3,dust:3,rain:2,ice:1};
+let FEEL=null,feelDay=null;
+function feelModel(){
+  const h=F.hourly;if(!h||!h.direct_radiation||!h.time)return null;
+  const N=h.time.length,t=h.time.map(P),sig=5.67e-8,CAP=11.7; // Wh/m² per °C, top 5 cm of snow at 400 kg/m³
+  const fs=[0];for(let i=0;i<N;i++)fs.push(fs[i]+(h.snowfall[i]||0));
+  const fresh=(i,n)=>fs[i+1]-fs[Math.max(0,i-n+1)];
+  const ts=[0];for(let i=0;i<N;i++)ts.push(ts[i]+(h.temperature_2m[i]??0));
+  const mean48=i=>{const a=Math.max(0,i-47);return (ts[i+1]-ts[a])/(i+1-a)};
+  const sun=t.map(x=>{const p=SC.sunPos(new Date(x-OFF*1000-18e5),spot.lat,spot.lon);return{alt:p.altitude,az:p.azimuth*180/Math.PI+180}});
+  let last=-5*DAY;const age=t.map((x,i)=>{if(fresh(i,6)>=1)last=x;return (x-last)/DAY});
+  const run=(az,deg)=>{const S=deg*Math.PI/180;let E=-60,crust=false,melt=null;const out=[];
+    for(let i=0;i<N;i++){
+      const Ta=h.temperature_2m[i],Td=h.dew_point_2m[i]??Ta-5;if(Ta==null){out.push(null);continue}
+      const U=Math.min(10,Math.max(1,(h.wind_speed_10m[i]||0)/3.6*.6)),c=(h.cloud_cover[i]||0)/100,s=sun[i];
+      let beam=0;if(s.alt>.035){const ci=Math.cos(S)*Math.sin(s.alt)+Math.sin(S)*Math.cos(s.alt)*Math.cos((s.az-az)*Math.PI/180);beam=Math.min(1100,(h.direct_radiation[i]||0)*Math.max(0,ci)/Math.sin(s.alt))}
+      const inc=beam+(h.diffuse_radiation[i]||0)*(1+Math.cos(S))/2,alb=Math.max(.58,.86-.04*age[i]);
+      const ea=6.112*Math.exp(17.62*Td/(243.12+Td)),TaK=Ta+273.15,ec=Math.min(1,1.24*Math.pow(ea/TaK,1/7)),lwin=(ec+(.98-ec)*c*c)*sig*TaK**4,Tdp=Math.min(-1,mean48(i));
+      const f24=fresh(i,24),f72=fresh(i,72);if(f24>=5){crust=false}
+      for(let k=0;k<4;k++){const Ts=E<0?Math.max(-35,E/CAP):0,es=6.112*Math.exp(22.46*Ts/(272.62+Ts));
+        const Q=inc*(1-alb)+lwin-.98*sig*(Ts+273.15)**4+3*U*(Ta-Ts)+4.5*U*(ea-es)+3*(Tdp-Ts);
+        E=Math.min(600,Math.max(-35*CAP,E+Q*.25))}
+      if(E>0)E*=.9; // meltwater drains down into the pack
+      const wet=(h.rain[i]||0)>.3&&Ta>.5;if(wet)E=Math.max(E,60);
+      const Ts=E<0?Math.max(-35,E/CAP):0;let k;
+      if(wet)k='rain';
+      else if(E>30)k=E>250||(f72>=5&&age[i]<2)?'heavy':'corn';
+      else if(crust){k=f24>=1&&f24<5?'dust':Ts<=-5?'ice':Ts<-1?'firm':'edge'}
+      else k=f24>=5?'pow':f72>=5||Ts>-6?'pack':'dry';
+      if(E>30){crust=true;melt=t[i]}
+      out.push({k,E,Ts,inc,crust,melt})}
+    return out};
+  return{t,asp:[['East',90],['South',180],['West',270],['North',0]].map(([n,a])=>({n,a,s:run(a,25)})),flat:run(0,0)};
+}
+function renderFeel(){
+  const box=$('#feel');if(!box)return;
+  if(!FEEL)FEEL=feelModel();
+  if(!FEEL){box.innerHTML='';return}
+  const n=nowL(),m0=midnight(n),days=[0,1,2].map(k=>m0+k*DAY).filter(D=>FEEL.t.some(x=>x>=D+15*HR));
+  if(feelDay==null||!days.includes(feelDay))feelDay=new Date(n).getUTCHours()>=14&&days[1]?days[1]:days[0];
+  const D=feelDay,HRS=[8,9,10,11,12,13,14,15],idx=hh=>FEEL.t.indexOf(D+hh*HR);
+  const lab=hh=>U==='us'?(hh%12||12):hh;
+  const cell=(a,hh)=>{const i=idx(hh);return i<0?null:a.s[i]};
+  // verdict
+  const main=FEEL.asp.slice(0,3),lift=[9,10,11,12,13,14,15];
+  let best=null;for(const hh of lift)for(const a of main){const c=cell(a,hh);if(c&&(!best||SFQ[c.k]>best.q))best={q:SFQ[c.k],a,hh,k:c.k}}
+  const at=(a,hh)=>{const c=cell(a,hh);return c?c.k:null};
+  const ks=new Set();FEEL.asp.forEach(a=>HRS.forEach(hh=>{const k=at(a,hh);if(k)ks.add(k)}));
+  const tm=hh=>hm(D+hh*HR).replace(':00','');
+  const win=a=>{const ok=lift.filter(hh=>['corn','edge'].includes(at(a,hh)));if(!ok.length)return null;return `${a.n} ${tm(ok[0])}–${tm(Math.min(16,ok[ok.length-1]+1))}`};
+  const heavyAt=main.map(a=>({a,hh:lift.find(hh=>at(a,hh)==='heavy')})).filter(x=>x.hh!=null).sort((x,y)=>x.hh-y.hh)[0];
+  const crust9=main.some(a=>['ice','firm','dust'].includes(at(a,9)));
+  let head,body;
+  if(ks.has('pow')&&main.some(a=>at(a,9)==='pow')){head='Fresh snow: go early';body='Softest first thing. Sun and skier traffic will pack it as the day goes on.'}
+  else if(ks.has('corn')){const w=main.map(win).filter(Boolean);head=`${crust9?'Firm at 9. ':''}Corn by ${tm(best.hh)} on ${best.a.n.toLowerCase()} faces`;body=`Best windows: ${w.join(' · ')}.`+(heavyAt?` Move off ${heavyAt.a.n.toLowerCase()} faces by ${tm(heavyAt.hh)} before it turns to mush.`:' Follow the sun: east, then south, then west.')}
+  else if(crust9&&ks.has('edge')){head=`Firm morning, edgeable by ${tm(best.hh)}`;body=`Crust warms enough to carve but never turns to true corn. Best: ${best.a.n.toLowerCase()} faces around ${tm(best.hh)}. Groomed runs start softer than ungroomed crust.`}
+  else if(crust9||[...ks].some(k=>k==='ice'||k==='firm')){const hi=main.flatMap(a=>lift.map(hh=>({a,hh,c:cell(a,hh)}))).filter(x=>x.c).sort((x,y)=>y.c.E-x.c.E)[0];head='Frozen crust most of the day';body=`Not enough sun or warmth to thaw it. Softest around ${tm(hi.hh)} on ${hi.a.n.toLowerCase()} faces. Stick to groomers and keep edges sharp.`}
+  else if(ks.has('heavy')||ks.has('rain')){head='Wet and heavy';body='Warm air or rain keeps the snow soft and sticky. Go early, while it is firmest.'}
+  else{head='Winter snow all day. No need to wait';body='No melt-freeze cycle, so the snow feels the same at 9 as at 1. Go early for fresh corduroy before traffic scrapes it.'}
+  // drivers
+  const h=F.hourly,rng=(a,b)=>FEEL.t.map((x,i)=>x>=D+a*HR&&x<=D+b*HR?i:-1).filter(i=>i>=0);
+  const ov=rng(-8,9),md=rng(11,14),dt=rng(9,15);
+  const tmin=Math.min(...ov.map(i=>h.temperature_2m[i])),cov=median(ov.map(i=>h.cloud_cover[i])),tsmin=Math.min(...ov.map(i=>FEEL.flat[i]?.Ts??0));
+  const rf=tsmin<=-8?'Hard refreeze':tsmin<=-3?'Solid refreeze':tsmin<0?'Weak refreeze':'No refreeze';
+  const td=median(md.map(i=>h.dew_point_2m[i])),ta=median(md.map(i=>h.temperature_2m[i]));
+  const air=td==null?'–':td<-10?'Very dry: slow to soften':td<-3?'Dry: slow softening':td<1?'Moist: normal softening':'Humid: fast softening, fast mush';
+  const S=FEEL.asp[1],pk=Math.max(0,...dt.map(i=>S.s[i]?.inc||0)),dc=median(dt.map(i=>h.cloud_cover[i]));
+  const s9=cell(S,9),lm=s9&&s9.melt;
+  const deg=v=>`${r0(C.t(v))}°`;
+  const el=spot.elev!=null?spot.elev:F.elevation;
+  box.innerHTML=`<h2 style="margin-top:32px">Snow feel</h2>
+  <p class="mute small" style="margin:-4px 0 12px">How hard or soft the surface is, hour by hour, at ${r0(C.ln(el)).toLocaleString()} ${C.lnU()} on 25° slopes.</p>
+  <div class="seg" role="group" aria-label="Day" style="margin-bottom:16px">${days.map(x=>`<button data-fd="${x}" aria-pressed="${x===D}">${dayName(x)}</button>`).join('')}</div>
+  <p class="verdict" style="font-size:22px;line-height:1.25;margin:0 0 6px">${esc(head)}</p><p style="margin:0 0 16px">${esc(body)}</p>
+  <div class="scroll"><table class="feel" aria-label="Snow surface by slope direction and hour"><tr><th></th>${HRS.map(hh=>`<th>${lab(hh)}</th>`).join('')}</tr>
+  ${FEEL.asp.map(a=>`<tr><th scope="row">${a.n}</th>${HRS.map(hh=>{const c=cell(a,hh);if(!c)return '<td></td>';const s=SF[c.k];return `<td title="${s[0]}" aria-label="${a.n}, ${tm(hh)}: ${s[0]}" style="background:${s[2]};color:${s[3]}">${s[1]}</td>`}).join('')}</tr>`).join('')}</table></div>
+  <div class="flegend">${Object.keys(SF).filter(k=>ks.has(k)).map(k=>`<span><i style="background:${SF[k][2]};color:${SF[k][3]}">${SF[k][1]}</i>${SF[k][0]}</span>`).join('')}</div>
+  <p class="small mute">Numbers show softness, from 1 (bulletproof) to 5 (powder or mush). Colors show how good it skis: green is the sweet spot. Lower slopes soften earlier and go heavy sooner. Groomed runs are tilled overnight, so they start softer than this.</p>
+  <div class="chips" style="margin-top:8px">
+   <div class="chip"><span>Overnight refreeze</span><b>${rf}</b><span>Low ${deg(tmin)}, ${cov==null?'':cov<30?'clear sky':cov<70?'part cloud':'cloudy'}${tsmin<0?`. Snow surface ${deg(tsmin)}`:''}</span></div>
+   <div class="chip"><span>Midday air</span><b>${air.split(':')[0]}</b><span>${(a=>a?a[0].toUpperCase()+a.slice(1):'')(air.split(': ')[1])}. ${deg(ta)}, dew point ${deg(td)}</span></div>
+   <div class="chip"><span>Sun on south slopes</span><b>${r0(pk)} W/m²</b><span>Peak, ${dc==null?'':dc<25?'mostly sunny':dc<70?'mixed sky':'mostly cloudy'}</span></div>
+   <div class="chip"><span>Crust underneath</span><b>${s9&&s9.crust?'Yes':'No'}</b><span>${s9&&s9.crust?`Last melt: ${lm?dayName(lm):'earlier'}`:'Dry winter snowpack'}</span></div>
+  </div>
+  <details><summary>The scorecard: how it decides</summary>
+  <div class="rub">${Object.values(SF).sort((x,y)=>x[1]-y[1]).map(s=>`<div><i style="background:${s[2]};color:${s[3]}">${s[1]}</i><p><b>${s[0]}</b>. ${s[4]}<br><span class="mute">${s[5]}</span></p></div>`).join('')}</div>
+  <div class="notes small"><p><b>The physics.</b> Every hour the app adds up the heat entering the top 2 inches of snow on east, south, west and north slopes. In: sunlight striking that slope (from NOAA-grade direct and diffuse radiation, angled by the sun's exact position), minus what bright snow reflects (up to 86% for new snow, less as it ages). In or out: infrared from the sky (clouds send heat back, clear skies drain it), warm or cold air brushing the surface, and moisture. Dry air pulls heat out as snow evaporates, which is why a 40°F day with a 10°F dew point stays firm far longer than a humid one. Out: heat lost into the colder snowpack below.</p>
+  <p><b>Refreeze.</b> Overnight the same budget runs in reverse. A clear, calm night radiates heat to space and the surface can drop 10°F or more below the air temperature. The colder it gets, the more sun it takes the next day to bring it back to 32°F. That's why a cloudy night means an early soft morning.</p>
+  <p><b>The crust test.</b> Snow only gets bulletproof after it has melted and refrozen. If the snowpack has stayed dry since the last storm, cold mornings feel firm and grippy, not icy, and there is no reason to wait. Once a day brings melt, a crust exists until a fresh storm of 2 in or more buries it.</p>
+  <p><b>Corn.</b> When the surface reaches 32°F it starts to melt. A little water (about 0.01 in) makes it edgeable. A soaked top inch is corn. Past about 0.1 in of meltwater the grains lose their bond and it turns to mush. Elevation and aspect shift the clock: east softens first, then south, then west. North faces rarely soften in winter.</p>
+  <p class="mute">A model, not a measurement. It can't see grooming, skier traffic, wind-packed ridges or shade from trees and cliffs.</p></div></details>`;
+  box.querySelectorAll('[data-fd]').forEach(b=>b.onclick=()=>{feelDay=+b.dataset.fd;renderFeel()});
+}
 function renderSki(){
   const pm=powderModels(),n=nowL(),m0=midnight(n);
   const el=spot.elev!=null?spot.elev:F.elevation;
@@ -636,6 +745,7 @@ function renderSki(){
     <details><summary>Model by model</summary><div class="scroll"><table><tr><th>Model</th><th>24 hr</th><th>72 hr</th><th>7 day</th></tr>${pm.models.map(m=>{const f=h=>{const v=winSum(pm,m,n,n+h*HR);return v==null?'–':r1(C.sn(v))};return `<tr><td><b>${m.name}</b> <span class="mute small">${m.note}</span></td><td>${f(24)}</td><td>${f(72)}</td><td>${f(166)}</td></tr>`}).join('')}</table></div>
     <p class="small mute">Totals in ${C.snU()}. Snow depth = each model's liquid water × a temperature-based (Kuchera) ratio. HRRR runs only 48 hours.</p></details>`;
   }
+  html+='<div id="feel"></div>';
   // mountain conditions today
   const h=F.hourly,i0=hourIdx();const day=[];for(let i=i0;i<h.time.length&&P(h.time[i])<midnight(n)+DAY;i++)day.push(i);
   const g=Math.max(...day.map(i=>h.wind_gusts_10m[i]||0)),cl=median(day.filter(i=>h.is_day[i]).map(i=>h.cloud_cover[i])),fz=median(day.map(i=>h.freezing_level_height[i]));
@@ -653,7 +763,7 @@ function renderSki(){
   // elevation control
   const opts=(spot.elevs||[]).map(e=>`<option value="${e[1]}" ${spot.elev===e[1]?'selected':''}>${esc(e[0])}</option>`).join('');
   html+=`<h3>Forecast elevation</h3><div class="ctl">${opts?`<select id="elevSel" aria-label="Preset elevation"><option value="">Custom</option>${opts}</select>`:''}<input id="elevIn" type="number" inputmode="numeric" aria-label="Elevation" value="${r0(C.ln(el))}"><span>${C.lnU()}</span><button class="btn" id="elevGo">Update</button></div><p class="small mute">Set this to the top of the lifts. Temperatures and snow ratio follow it.</p>`;
-  $('#act').innerHTML=html;
+  $('#act').innerHTML=html;renderFeel();
   const go=v=>{if(!isFinite(v))return;spot.elev=Math.round(v);persistSpot();load(spot)};
   $('#elevGo').onclick=()=>{const v=+$('#elevIn').value;go(U==='us'?v/3.28084:v)};
   if($('#elevSel'))$('#elevSel').onchange=e=>{if(e.target.value)go(+e.target.value)};

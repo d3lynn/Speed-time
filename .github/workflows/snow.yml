@@ -35,5 +35,5 @@ jobs:
           git add weather/snow.json
           if git diff --cached --quiet; then echo "No change"; exit 0; fi
           git commit -m "Update snow report"
-          git pull --rebase origin main
+          git pull --rebase -X theirs origin main
           git push origin main
