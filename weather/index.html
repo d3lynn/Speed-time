@@ -46,7 +46,7 @@ header{background:linear-gradient(170deg,color-mix(in srgb,var(--hdr) 78%,#000) 
 .nowtxt b{font-size:20px;display:block;font-weight:700}.nowtxt{font-size:15px;color:rgba(255,255,255,.85)}
 .stats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;margin-top:20px;padding-top:14px;border-top:1px solid rgba(255,255,255,.18)}.stats span{display:block;font-size:13px;color:rgba(255,255,255,.72)}.stats b{display:block;font-size:17px;font-weight:700;color:#fff;font-variant-numeric:tabular-nums;white-space:nowrap}
 .acts{display:flex;gap:4px;margin-top:20px;padding:4px;border-radius:24px;background:rgba(0,0,0,.22)}.acts button{flex:1;min-height:40px;border-radius:20px;border:0;background:none;color:rgba(255,255,255,.85);font-weight:700;font-size:15px}
-.acts button[aria-pressed=true]{background:#fff;color:var(--hdr)}
+.acts button{min-height:48px;line-height:1.15}.acts button small{display:block;font-size:11px;font-weight:600;opacity:.75;margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.acts button[aria-pressed=true]{background:#fff;color:var(--hdr)}
 .jump{position:sticky;top:0;z-index:600;background:color-mix(in srgb,var(--bg) 92%,transparent);backdrop-filter:saturate(1.4) blur(12px);-webkit-backdrop-filter:saturate(1.4) blur(12px);border-bottom:1px solid var(--line)}
 .jump .wrap{display:flex;gap:4px;overflow-x:auto;scrollbar-width:none;padding-top:6px;padding-bottom:6px}.jump .wrap::-webkit-scrollbar{display:none}.jump a{flex:none;font-size:14px;font-weight:600;color:var(--mute);text-decoration:none;padding:8px 12px;border-radius:18px;min-height:36px}.jump a:hover,.jump a:focus-visible{background:var(--card);color:var(--ink)}
 .alert{background:var(--warn);color:#fff;border-radius:12px;padding:10px 14px;margin-top:16px;font-size:14px;font-weight:600}.alert b{display:block}
@@ -79,7 +79,7 @@ table{border-collapse:collapse;width:100%;font-size:14px}th,td{padding:7px 6px;t
 .arrow{display:inline-block;width:14px;height:14px;vertical-align:-2px}
 </style>
 <style>
-.feel{border-collapse:separate;border-spacing:3px;width:100%;table-layout:fixed;font-variant-numeric:tabular-nums}.feel th{font-size:12px;font-weight:600;color:var(--mute);padding:0 0 2px}.feel th[scope=row]{text-align:left;width:52px;font-size:13px}.feel td{height:34px;text-align:center;font-weight:700;font-size:14px;border-radius:6px}
+.feel{border-collapse:separate;border-spacing:3px;width:100%;table-layout:fixed;font-variant-numeric:tabular-nums}.feel th{font-size:12px;font-weight:600;color:var(--mute);padding:0 0 2px}.feel th[scope=row]{text-align:left;width:52px;font-size:13px}.feel.wide th[scope=row]{width:66px}.feel td{height:34px;text-align:center;font-weight:700;font-size:14px;border-radius:6px}
 .flegend{display:flex;flex-wrap:wrap;gap:6px 14px;margin:10px 0 6px;font-size:13px}.flegend span,.rub td{white-space:normal}.flegend i,.rub i{display:inline-grid;place-items:center;width:20px;height:20px;border-radius:5px;font-style:normal;font-weight:700;font-size:12px;margin-right:6px;vertical-align:-5px}
 .rub{margin:8px 0 14px}.rub div{display:flex;gap:4px;border-top:1px solid var(--line);padding:10px 0}.rub p{margin:0;font-size:14px;line-height:1.45}.rub i{flex:none;margin-top:1px}
 .eyebrow{margin:0 0 6px;font-size:13px;font-weight:700;color:var(--acc)}.headline{font-size:32px;line-height:1.1;margin:0 0 8px;letter-spacing:-.6px;text-wrap:balance}.lede{margin:0 0 20px;color:var(--mute);font-size:17px}
@@ -287,8 +287,9 @@ async function load(s){
   OFF=F.utc_offset_seconds||0;
   if(!s.act)curAct=autoAct();else curAct=s.act;
   renderAll();
+  if(noSnowHere())loadAwaySki().then(()=>{if(my===token)renderAll()}).catch(()=>{});
   const done=()=>{if(my===token)renderAll()};
-  J(`https://marine-api.open-meteo.com/v1/marine?latitude=${s.lat}&longitude=${s.lon}&timezone=auto&hourly=${MAR_H}&past_days=1&forecast_days=7`).then(m=>{MAR=prepMarine(m,s);if(MAR.coastal&&!s.act&&my===token){curAct='surf'}done();if(MAR.coastal)loadTides(s,my)}).catch(()=>{MAR={coastal:false};done()});
+  J(`https://marine-api.open-meteo.com/v1/marine?latitude=${s.lat}&longitude=${s.lon}&timezone=auto&hourly=${MAR_H}&past_days=1&forecast_days=7`).then(m=>{MAR=prepMarine(m,s);if(MAR.coastal&&!s.act&&my===token){curAct='surf'}done();if(!MAR.coastal)loadAwaySurf().then(()=>{if(my===token)done()}).catch(()=>{});if(MAR.coastal)loadTides(s,my)}).catch(()=>{MAR={coastal:false};done()});
   J(`https://api.open-meteo.com/v1/forecast?${ll}&hourly=precipitation,rain,showers,snowfall,temperature_2m,temperature_850hPa,temperature_700hPa&models=${POW_M.map(m=>m[0]).join(',')}&past_days=1&forecast_days=7`).then(p=>{POW=p;done()}).catch(()=>{POW={err:1};done()});
   loadNWS(s,my);
   loadTerrain(s).then(t=>{if(my!==token)return;TER=t;renderGeo()}).catch(()=>{});
@@ -389,6 +390,7 @@ function renderHeader(){
     ['UV',`${r1(uv)}`]
   ].map(x=>`<div><span>${x[0]}</span><b>${x[1]}</b></div>`).join('');
   $('#jumpAct').textContent=curAct==='ski'?'Ski':curAct==='surf'?'Surf':'Ride';
+  renderTabNotes();
 }
 const hourIdx=()=>{const t=F.hourly.time,n=nowL();let i=t.findIndex(s=>P(s)>n);return Math.max(0,i<0?t.length-1:i-1)};
 const dayIdx=()=>{const t=midnight(nowL());const i=F.daily.time.findIndex(s=>P(s)===t);return i<0?0:i};
@@ -634,8 +636,7 @@ let FEEL=null,feelDay=null;
 function feelModel(){
   const h=F.hourly;if(!h||!h.direct_radiation||!h.time)return null;
   const N=h.time.length,t=h.time.map(P),sig=5.67e-8,CAP=11.7; // Wh/m² per °C, top 5 cm of snow at 400 kg/m³
-  const sr=T=>T<=-12?20:T<=-7?16:T<=-3?12:T<=0?10:7; // snow-to-water ratio by temperature
-  const fs=[0];for(let i=0;i<N;i++){const sf=h.snowfall[i]||0;fs.push(fs[i]+(sf>0?sf/.7*sr(h.temperature_2m[i]??-5)/10:0))}
+  const fs=[0];for(let i=0;i<N;i++){const sf=h.snowfall[i]||0;fs.push(fs[i]+(sf>0?sf/.7*SR(h.temperature_2m[i]??-5)/10:0))}
   const fresh=(i,n)=>fs[i+1]-fs[Math.max(0,i-n+1)];
   const ts=[0];for(let i=0;i<N;i++)ts.push(ts[i]+(h.temperature_2m[i]??0));
   const mean48=i=>{const a=Math.max(0,i-47);return (ts[i+1]-ts[a])/(i+1-a)};
@@ -729,6 +730,7 @@ function renderFeel(){
   box.querySelectorAll('[data-fd]').forEach(b=>b.onclick=()=>{feelDay=+b.dataset.fd;renderFeel()});
 }
 function renderSki(){
+  if(noSnowHere()){renderAwaySki();return}
   const pm=powderModels(),n=nowL(),m0=midnight(n);
   const el=spot.elev!=null?spot.elev:F.elevation;
   const sg=snowGround();let html=sg+`<h2 style="margin-top:${sg?'32px':'0'}">Powder predictor</h2>`;
@@ -777,13 +779,8 @@ function renderSki(){
 
 /* ---- surf ---- */
 function komar(H0,T){return H0>0&&T>0?0.39*Math.pow(9.81,.2)*Math.pow(T*H0*H0,.4):0}
-function surfAt(i){
-  const h=MAR.h;const H0=h.swell_wave_height[i]??h.wave_height[i],T=h.swell_wave_peak_period?.[i]??h.swell_wave_period[i]??h.wave_period[i];
-  const dir=h.swell_wave_direction[i]??h.wave_direction[i];
-  const fi=F.hourly.time.indexOf(h.time[i].slice(0,16));
-  const ws=fi>=0?F.hourly.wind_speed_10m[fi]:null,wd=fi>=0?F.hourly.wind_direction_10m[fi]:null,day=fi>=0?F.hourly.is_day[fi]:1;
-  let hb=komar(H0,T);const fac=spot.facing;
-  let expo=1;if(fac!=null&&dir!=null){const d=angDiff(dir,fac);expo=d>110?.25:d>70?.65:1}
+function surfCalc(H0,T,dir,ws,wd,fac){
+  let hb=komar(H0,T);let expo=1;if(fac!=null&&dir!=null){const d=angDiff(dir,fac);expo=d>110?.25:d>70?.65:1}
   hb*=expo;const ft=hb*3.28084;
   let s=ft<1?ft*2:ft<2?2+(ft-1)*2:ft<4?4+(ft-2)*1.25:ft<8?6.5+(ft-4)*.6:9;
   if(T>=14)s+=1;else if(T>=11)s+=.5;else if(T<8)s-=1.5;
@@ -791,15 +788,114 @@ function surfAt(i){
   if(mph<5){s+=1;wl='Glassy'}
   else if(fac!=null&&wd!=null){const off=angDiff(wd,(fac+180)%360);if(off<60){s+=mph<20?1:-1;wl='Offshore'}else if(off>120){s-=mph/5;wl='Onshore'}else{s-=mph/8;wl='Cross-shore'}}
   else{s-=Math.max(0,(mph-8)/4);wl=mph<10?'Light wind':'Windy'}
-  return{hb,H0,T,dir,ws,wd,wl,day,score:clamp(s,0,10)};
+  return{hb,H0,T,dir,ws,wd,wl,score:clamp(s,0,10)};
+}
+function surfAt(i){
+  const h=MAR.h;const H0=h.swell_wave_height[i]??h.wave_height[i],T=h.swell_wave_peak_period?.[i]??h.swell_wave_period[i]??h.wave_period[i];
+  const dir=h.swell_wave_direction[i]??h.wave_direction[i];
+  const fi=F.hourly.time.indexOf(h.time[i].slice(0,16));
+  const ws=fi>=0?F.hourly.wind_speed_10m[fi]:null,wd=fi>=0?F.hourly.wind_direction_10m[fi]:null,day=fi>=0?F.hourly.is_day[fi]:1;
+  return{...surfCalc(H0,T,dir,ws,wd,spot.facing),day};
 }
 const scoreWord=s=>s>=8?'Firing':s>=6.5?'Good':s>=5?'Fun':s>=3?'Small or messy':'Flat or blown out';
 const dots=s=>'●'.repeat(Math.round(s/2))+'<span class="mute">'+'○'.repeat(5-Math.round(s/2))+'</span>';
 function wetsuit(c){const f=c*9/5+32;return f>=78?'Boardshorts':f>=72?'Boardshorts or a rash guard':f>=65?'Springsuit or 2 mm top':f>=58?'3/2 full suit':f>=52?'4/3 full suit':f>=48?'5/4, boots':'5/4 or 6/5, boots, gloves, hood'}
+/* ---- context-aware tabs: away spots, season-aware riding ---- */
+const SR=T=>T<=-12?20:T<=-7?16:T<=-3?12:T<=0?10:7; // snow-to-water ratio by temperature
+const AWAY_SURF=[{id:'p-mita',name:'Punta de Mita',short:'Mita',sub:'Nayarit, Mexico',lat:20.768,lon:-105.523,elev:null,facing:240,act:'surf'},{id:'p-say',name:'Sayulita',short:'Sayulita',sub:'Nayarit, Mexico',lat:20.869,lon:-105.441,elev:null,facing:270,act:'surf'}];
+const AWAY={surf:null,ski:null};
+function goSpot(p){let s=spots.find(x=>x.id===p.id);if(!s){s={...p};delete s.short;spots.push(s);saveSpots()}s.act=p.act;load(s);scrollTo({top:0,behavior:'smooth'})}
+async function loadAwaySurf(){
+  if(AWAY.surf&&Date.now()-AWAY.surf.at<18e5)return AWAY.surf;
+  const spotsD=await Promise.all(AWAY_SURF.map(async s=>{
+    const q=`latitude=${s.lat}&longitude=${s.lon}&timezone=auto&forecast_days=7`;
+    const [m,w]=await Promise.all([J(`https://marine-api.open-meteo.com/v1/marine?${q}&hourly=wave_height,wave_period,wave_direction,swell_wave_height,swell_wave_period,swell_wave_peak_period,swell_wave_direction,sea_surface_temperature`),J(`https://api.open-meteo.com/v1/forecast?${q}&hourly=wind_speed_10m,wind_direction_10m,is_day`)]);
+    const mh=m.hourly,wh=w.hourly,by={};
+    for(let i=0;i<mh.time.length;i++){const fi=wh.time.indexOf(mh.time[i]);if(fi<0||!wh.is_day[fi])continue;
+      const H0=mh.swell_wave_height[i]??mh.wave_height[i],T=mh.swell_wave_peak_period?.[i]??mh.swell_wave_period[i]??mh.wave_period[i],dir=mh.swell_wave_direction[i]??mh.wave_direction[i];if(H0==null||T==null)continue;
+      const r=surfCalc(H0,T,dir,wh.wind_speed_10m[fi],wh.wind_direction_10m[fi],s.facing);r.ms=P(mh.time[i]);const k=mh.time[i].slice(0,10);
+      if(!by[k]||r.score>by[k].score)by[k]=r}
+    return{s,days:Object.keys(by).sort().map(k=>({D:P(k),...by[k]})),sst:(mh.sea_surface_temperature||[]).find(v=>v!=null)}}));
+  AWAY.surf={at:Date.now(),spots:spotsD};return AWAY.surf;
+}
+function awaySurfBest(){const A=AWAY.surf;if(!A)return null;const m0=midnight(nowL());let b=null;for(const x of A.spots)for(const d of x.days){if(d.D<m0)continue;if(!b||d.score>b.d.score+.2)b={x,d}}return b}
+const dayWord=D=>{const n=dayName(D);return n==='Today'?'today':n==='Tmrw'?'tomorrow':n};
+const windPh=wl=>wl==='Glassy'?'glassy':wl.toLowerCase()+' wind';
+function awaySurfText(){const b=awaySurfBest();if(!b)return null;const ft=`${r1(C.ln(b.d.hb))}\u00a0${C.lnU()}`,dw=dayWord(b.d.D);
+  if(b.d.score>=6.5)return{head:`Go to ${b.x.s.short}!`,sub:`${scoreWord(b.d.score)} ${dw}: ${ft} at ${r0(b.d.T)} seconds, ${windPh(b.d.wl)}.`,b};
+  if(b.d.score>=5)return{head:`Fun surf in ${b.x.s.short} ${dw}`,sub:`${ft} at ${r0(b.d.T)} seconds, ${windPh(b.d.wl)}. Worth it if you're already there.`,b};
+  return{head:'Mexico is small this week',sub:`Best is ${ft} ${dw} in ${b.x.s.short}.`+(curAct==='surf'&&!noSnowHere()?' Stay home and ski.':''),b}}
+const skiDays=()=>{const m0=midnight(nowL());const d=AWAY.ski.all.filter(x=>x.D>=m0);return{days:d,total:sum(d.map(x=>x.cm))}};
+async function loadAwaySki(){
+  if(AWAY.ski&&Date.now()-AWAY.ski.at<18e5)return AWAY.ski;
+  const p=PRESETS[0];
+  const [f,rep]=await Promise.all([J(`https://api.open-meteo.com/v1/forecast?latitude=${p.lat}&longitude=${p.lon}&elevation=${p.elev}&timezone=auto&forecast_days=7&hourly=snowfall,temperature_2m`),J('snow.json?t='+Date.now()).catch(()=>null)]);
+  const h=f.hourly,by={};for(let i=0;i<h.time.length;i++){const k=h.time[i].slice(0,10),sf=h.snowfall[i]||0;by[k]=(by[k]||0)+(sf>0?sf/.7*SR(h.temperature_2m[i]??-5)/10:0)}
+  const days=Object.keys(by).sort().map(k=>({D:P(k),cm:by[k]}));
+  AWAY.ski={at:Date.now(),all:days,rep:rep&&rep.resort};return AWAY.ski;
+}
+function noSnowHere(){if(!F||nearBoat(spot))return false;const h=F.hourly;const sd=Math.max(0,...(h.snow_depth||[]).filter(v=>v!=null));return sd<.01&&sum(h.snowfall||[])<1}
+// riding
+function snow24(i){const h=F.hourly;let s=0;for(let k=Math.max(0,i-23);k<=i;k++){const sf=h.snowfall[k]||0;if(sf>0)s+=sf/.7*SR(h.temperature_2m[k]??-5)/10}return s}
+function fatScore(i){const h=F.hourly;if(!h.is_day[i])return 0;let s=10;const T=h.temperature_2m[i];s-=Math.min(6,snow24(i)*.4);if(T>0)s-=T*1.3;if(T<-15)s-=(-15-T)*.35;if((h.precipitation[i]||0)>.2)s-=2;const w=(h.wind_speed_10m[i]||0)/1.60934;if(w>15)s-=(w-15)/4;return clamp(s,0,10)}
+function rideState(){
+  const h=F.hourly,i0=hourIdx(),n=nowL(),mo=new Date(n).getUTCMonth(),el=spot.elev??F.elevation??0;
+  const p48=sum(h.precipitation.slice(Math.max(0,i0-48),i0+1)),sm=h.soil_moisture_0_to_1cm[i0],sd=h.snow_depth[i0]||0;
+  if(sd>=.05){const f24=snow24(i0),ti=dayIdx(),tmax=F.daily.temperature_2m_max[ti];let trail,why;
+    if(f24>=8){trail='Fresh snow: soft trails';why=`About ${snF(f24)} ${C.snU()} new in 24 hours. Give trails a day to get packed or groomed, and drop to 4–6 psi.`}
+    else if(tmax>1){const D=midnight(n),th=h.time.findIndex((t,i)=>P(t)>=D&&P(t)<D+DAY&&h.is_day[i]&&h.temperature_2m[i]>0);trail='Ride early, before the thaw';why=`Firm and fast${th>=0?' until about '+hm(P(h.time[th])):' in the morning'}, then soft and rutty. If you leave ruts deeper than an inch, turn around.`}
+    else if(tmax<-12){trail='Cold, fast snow';why='Firm and squeaky. Pogies, warm boots, and keep batteries in a pocket.'}
+    else{trail='Firm, packed snow';why='Good fat bike conditions on packed and groomed trails.'}
+    return{mode:'fat',note:'Fat bike',trail,why,sd,f24,score:fatScore}}
+  if(sd>.005||(mo>=2&&mo<=4&&el>1800&&(sm??0)>.3))return{mode:'mud',note:'Mud season',trail:'Mud season',why:'Snow is melting and trails are soft. Ride pavement or gravel roads. Many trails close until they dry out.',p48,sm,score:rideScore};
+  let trail,why,note;
+  if(p48>12||(sm!=null&&sm>.38)){trail='Wet, likely muddy';why='Stay off soft dirt so ruts don\'t form';note='Trails wet'}
+  else if(p48>3||(sm!=null&&sm>.28)){trail='Tacky to damp';why='Often hero dirt. Check low spots';note='Tacky dirt'}
+  else if(sm!=null&&sm<.12){trail='Dry and loose';why='Expect dust and blown-out corners';note='Dry, loose'}
+  else{trail='Dry, good traction';why='';note='Trails dry'}
+  return{mode:'trail',note,trail,why,p48,sm,score:rideScore};
+}
+function skiNote(){if(noSnowHere()){if(!AWAY.ski)return 'No snow here';const{days}=skiDays();if(!days.length)return 'No snow here';const b=days.reduce((a,d)=>d.cm>a.cm?d:a);return b.cm>=2.5?`Boat ${snF(b.cm)} ${C.snU()} ${dayName(b.D)}`:'Boat: quiet'}
+  let pm=null;try{pm=powderModels()}catch(e){}if(!pm)return '';const n=nowL(),m0=midnight(n);let b=null;
+  for(let k=0;k<7;k++){const D=m0+k*DAY,a=D-8*HR,e=D+9*HR;if(e<n)continue;const v=pm.models.map(m=>winSum(pm,m,a,e)).filter(x=>x!=null);if(!v.length)continue;const med=median(v);if(!b||med>b.med)b={D,med}}
+  return b&&b.med>=2.54?`${snF(b.med)} ${C.snU()} ${dayName(b.D)}`:'Groomers'}
+function surfNote(){if(MAR&&MAR.coastal){const i=MAR.t.findIndex(t=>t>=nowL()-HR);if(i<0)return '';const s=surfAt(i);return `${r1(C.ln(s.hb))} ${C.lnU()} now`}
+  const b=awaySurfBest();return b?`${b.x.s.short} ${r1(C.ln(b.d.hb))} ${C.lnU()} ${dayName(b.d.D)}`:MAR?'Mexico':''}
+function renderTabNotes(){const notes={ski:skiNote(),surf:surfNote(),ride:F?rideState().note:''};
+  document.querySelectorAll('.acts button').forEach(b=>{const a=b.dataset.a;b.innerHTML=`${a[0].toUpperCase()+a.slice(1)}<small>${esc(notes[a]||'\u00a0')}</small>`})}
+function renderAwaySurf(){
+  let html='<h2>Surf predictor</h2>';
+  const A=AWAY.surf;
+  if(!A){$('#act').innerHTML=html+'<p class="mute">No ocean here. Checking Punta de Mita and Sayulita…</p>';loadAwaySurf().then(()=>{renderTabNotes();if(curAct==='surf'){renderSurf();renderTop()}}).catch(()=>{$('#act').innerHTML=html+'<p class="mute">No ocean here, and the Mexico forecast did not load.</p>'});return}
+  const t=awaySurfText(),mi=distKm(spot.lat,spot.lon,AWAY_SURF[0].lat,AWAY_SURF[0].lon);
+  const m0=midnight(nowL()),cols=A.spots[0].days.filter(d=>d.D>=m0).slice(0,7);
+  html+=`<p class="eyebrow" style="margin-top:4px">No ocean here · ${U==='us'?Math.round(mi*.621371).toLocaleString()+' mi':Math.round(mi).toLocaleString()+' km'} to Punta de Mita</p>
+  <p class="verdict" style="font-size:28px;line-height:1.15;margin:0 0 6px">${esc(t.head)}</p><p style="margin:0 0 16px">${esc(t.sub)}</p>
+  <div class="scroll"><table class="feel wide" aria-label="Best surf each day"><tr><th></th>${cols.map(d=>`<th>${dayName(d.D)}</th>`).join('')}</tr>
+  ${A.spots.map(x=>`<tr><th scope="row">${x.s.short}</th>${cols.map(c=>{const d=x.days.find(y=>y.D===c.D);if(!d)return '<td></td>';const a=Math.round(15+d.score*8.5);return `<td aria-label="${x.s.short}, ${dayName(d.D)}: ${r1(C.ln(d.hb))} ${C.lnU()}, ${scoreWord(d.score)}" style="background:color-mix(in srgb,var(--acc) ${a}%,transparent);color:${d.score>=5?'#fff':'var(--ink)'}">${r1(C.ln(d.hb))}</td>`}).join('')}</tr>`).join('')}</table></div>
+  <p class="small mute">Best daylight surf each day, in ${C.lnU()}. Darker means better: size, period and wind together.</p>
+  <div class="chips" style="margin-top:4px">${A.spots.map(x=>`<div class="chip"><span>${x.s.name}</span><b>${x.sst!=null?deg(x.sst)+' water':'–'}</b><span>${x.sst!=null?wetsuit(x.sst):''}</span></div>`).join('')}</div>
+  <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:8px">${A.spots.map((x,i)=>`<button class="btn" data-go="${i}">Open ${x.s.name}</button>`).join('')}</div>`;
+  $('#act').innerHTML=html;
+  $('#act').querySelectorAll('[data-go]').forEach(b=>b.onclick=()=>goSpot(AWAY_SURF[+b.dataset.go]));
+}
+function renderAwaySki(){
+  let html='<h2>Ski</h2>';const A0=AWAY.ski;
+  if(!A0){$('#act').innerHTML=html+'<p class="mute">No snow here. Checking Steamboat…</p>';loadAwaySki().then(()=>{renderTabNotes();if(curAct==='ski')renderSki()}).catch(()=>{$('#act').innerHTML=html+'<p class="mute">No snow here, and the Steamboat forecast did not load.</p>'});return}
+  const A={...skiDays(),rep:A0.rep};if(!A.days.length){$('#act').innerHTML=html+'<p class="mute">No snow here.</p>';return}
+  const best=A.days.reduce((a,d)=>d.cm>a.cm?d:a),mx=Math.max(1,best.cm),r=A.rep;
+  const head=best.cm>=12?`Powder in Steamboat ${dayWord(best.D)}`:A.total>=5?`Steamboat gets snow this week`:`Quiet week in Steamboat`;
+  html+=`<p class="eyebrow" style="margin-top:4px">No snow here · Steamboat summit, 10,568 ft</p>
+  <p class="verdict" style="font-size:28px;line-height:1.15;margin:0 0 6px">${esc(head)}</p><p style="margin:0 0 16px">About ${snF(A.total)} ${C.snU()} in the next 7 days${best.cm>=2.5?`, most of it ${dayWord(best.D)} (${snF(best.cm)} ${C.snU()})`:''}.</p>
+  <div class="bars">${A.days.map(d=>`<div class="row"><b>${dayName(d.D)}</b><div class="track"><em style="width:${d.cm/mx*100}%;opacity:.9"></em></div><span>${snF(d.cm)} ${C.snU()}</span></div>`).join('')}</div>
+  ${r?`<div class="chips" style="margin-top:12px"><div class="chip"><span>Summit base</span><b>${r.summit??'–'}"</b><span>${esc(r.conditions||'')}</span></div><div class="chip"><span>New, 24 hr</span><b>${r.new24??'–'}"</b><span>Resort report</span></div></div>`:''}
+  <button class="btn" id="goBoat" style="margin-top:8px">Open Steamboat forecast</button>`;
+  $('#act').innerHTML=html;$('#goBoat').onclick=()=>goSpot(PRESETS[0]);
+}
 function renderSurf(){
   let html='<h2>Surf predictor</h2>';
   if(!MAR){$('#act').innerHTML=html+'<p class="mute">Loading wave models…</p>';return}
-  if(!MAR.coastal){$('#act').innerHTML=html+'<p>No ocean swell data here. Pick a beach in Locations, like Sayulita.</p>';return}
+  if(!MAR.coastal){renderAwaySurf();return}
   const n=nowL(),rows=[];
   for(let i=0;i<MAR.t.length;i++){if(MAR.t[i]<n-HR)continue;rows.push({ms:MAR.t[i],...surfAt(i)})}
   if(!rows.length){$('#act').innerHTML=html+'<p class="mute">No wave data.</p>';return}
@@ -825,22 +921,18 @@ function renderSurf(){
 function rideScore(i){const h=F.hourly;if(!h.is_day[i])return 0;let s=10;const pp=h.precipitation_probability[i]||0,pr=h.precipitation[i]||0;if(pr>.2)s-=6;s-=pp/20;const f=h.apparent_temperature[i]*9/5+32;if(f<40)s-=(40-f)/4;if(f>88)s-=(f-88)/3;const w=(h.wind_speed_10m[i]||0)/1.60934;if(w>12)s-=(w-12)/3;if((h.wind_gusts_10m[i]||0)/1.60934>30)s-=2;return clamp(s,0,10)}
 function renderRide(){
   const h=F.hourly,i0=hourIdx(),n=nowL();
-  const p48=sum(h.precipitation.slice(Math.max(0,i0-48),i0+1)),sm=h.soil_moisture_0_to_1cm[i0],sd=h.snow_depth[i0]||0;
-  let trail,why;
-  if(sd>.02){trail='Snow on the ground';why='Fat bike or skis'}
-  else if(p48>12||(sm!=null&&sm>.38)){trail='Wet, likely muddy';why='Stay off soft dirt so ruts don\'t form'}
-  else if(p48>3||(sm!=null&&sm>.28)){trail='Tacky to damp';why='Often hero dirt. Check low spots'}
-  else if(sm!=null&&sm<.12){trail='Dry and loose';why='Expect dust and blown-out corners'}
-  else{trail='Dry, good traction';why=''}
-  const rows=[];for(let i=i0;i<Math.min(h.time.length,i0+48);i++)rows.push({i,ms:P(h.time[i]),s:rideScore(i)});
+  const p48=sum(h.precipitation.slice(Math.max(0,i0-48),i0+1)),sm=h.soil_moisture_0_to_1cm[i0];
+  const R=rideState(),{trail,why}=R,fat=R.mode==='fat';
+  const rows=[];for(let i=i0;i<Math.min(h.time.length,i0+48);i++)rows.push({i,ms:P(h.time[i]),s:R.score(i)});
   const best=[];for(let k=0;k<2;k++){const D=midnight(n)+k*DAY;const r=rows.filter(x=>x.ms>=D&&x.ms<D+DAY);let b=null;for(let j=0;j<r.length-2;j++){const s=(r[j].s+r[j+1].s+r[j+2].s)/3;if(s>=5&&(!b||s>b.s))b={s,ms:r[j].ms,i:r[j].i}}best.push({D,b})}
-  $('#act').innerHTML=`<h2>Ride conditions</h2>
-  <div class="hero2"><div><div class="verdict">${trail}</div><div class="mute">${esc(why)}${why?' · ':''}${r1(C.mm(p48))} ${C.mmU()} of rain in the last 48 hr</div></div></div>
+  $('#act').innerHTML=`<h2>${fat?'Fat bike':'Ride conditions'}</h2>
+  ${fat?`<p class="eyebrow" style="margin-top:4px">${snF(R.sd*100)} ${C.snU()} of snow on the ground</p>`:R.mode==='mud'?'<p class="eyebrow" style="margin-top:4px">Spring thaw</p>':''}
+  <div class="hero2"><div><div class="verdict">${trail}</div><div class="mute">${esc(why)}${fat?'':`${why?' · ':''}${r1(C.mm(p48))} ${C.mmU()} of rain in the last 48 hr`}</div></div></div>
   <div class="grid" style="margin-top:12px">${best.map(x=>`<div class="tile"><span>Best 3 hours ${dayName(x.D)}</span><b>${x.b?hm(x.b.ms):'None great'}</b><span>${x.b?`${scoreWord(x.b.s)} · ${deg(h.apparent_temperature[x.b.i])} feels · ${r0(C.w(h.wind_speed_10m[x.b.i]))} ${C.wU()}`:'Rain, cold, wind or dark'}</span></div>`).join('')}
-  <div class="tile"><span>Topsoil moisture (model)</span><b>${sm==null?'–':Math.round(sm*100)+'%'}</b><span>Top 1 cm, by volume</span></div>
+  ${fat?`<div class="tile"><span>New snow, 24 hr</span><b>${snF(R.f24)} ${C.snU()}</b><span>${R.f24>=8?'Soft until packed':'Trails stay firm'}</span></div>`:`<div class="tile"><span>Topsoil moisture (model)</span><b>${sm==null?'–':Math.round(sm*100)+'%'}</b><span>Top 1 cm, by volume</span></div>`}
   <div class="tile"><span>UV peak today</span><b>${r1(F.daily.uv_index_max[dayIdx()])}</b><span>${F.daily.uv_index_max[dayIdx()]>=6?'Sunscreen':'Low to moderate'}</span></div></div>
   <h3>Hour by hour</h3><div class="scroll"><table><tr><th>Time</th><th>Feels</th><th>Rain</th><th>Wind</th><th>Rating</th></tr>${rows.filter(x=>h.is_day[x.i]).slice(0,24).map(x=>`<tr><td>${dayName(x.ms)} ${hh(x.ms)}</td><td>${deg(h.apparent_temperature[x.i])}</td><td>${h.precipitation_probability[x.i]??'–'}%</td><td>${arrow(h.wind_direction_10m[x.i])} ${r0(C.w(h.wind_speed_10m[x.i]))}</td><td><b style="color:var(--acc)">${r0(x.s)}</b>/10</td></tr>`).join('')}</table></div>
-  <p class="small mute">Rating weighs rain chance, feels-like temperature (best 40–88°F), wind and daylight.</p>`;
+  <p class="small mute">${fat?'Fat bike rating favors firm snow: it drops with new snow, with thaw above 32°F, in deep cold and in wind. Daylight only.':'Rating weighs rain chance, feels-like temperature (best 40–88°F), wind and daylight.'}</p>`;
 }
 
 /* =========================================================
@@ -882,6 +974,7 @@ function renderTop(){
     const b=rows.reduce((a,r)=>!a||r.score>a.score?r:a,null);
     if(b){head=`${scoreWord(b.score)} surf ${dayName(b.ms).toLowerCase()==='today'?'today':dayName(b.ms)} around ${hm(b.ms)}`;sub=`${r1(C.ln(b.hb))} ${C.lnU()} at ${r0(b.T)} seconds from the ${compass(b.dir)}, ${b.wl.toLowerCase()} wind.`}
   }
+  if(!head&&curAct==='surf'&&MAR&&!MAR.coastal){const t=awaySurfText();if(t){head=t.head;sub=t.sub}}
   if(!head&&big&&big.med>=5){head=`${big.med>=15?'Powder alert':'Snow on the way'}: ${Math.floor(C.sn(big.lo))}–${Math.max(1,Math.ceil(C.sn(big.hi)))}\u00a0${C.snU()} by ${dayName(big.D)}\u00a0morning`;sub=`Six weather models. Most likely ${snF(big.med)} ${C.snU()}.`}
   if(!head&&on!=null&&on-i0<=48){head=`${kind} arrives ${when(on).replace('Today','today').replace('Tmrw','tomorrow')}`;sub=`Lasts about ${end-on+1} hours.`+(kind==='Snow'?` About ${r1(C.sn(evSnow))} ${C.snU()} in the base forecast.`:` About ${r1(C.mm(evRain))} ${C.mmU()}.`)}
   if(!head&&gust>=64){head=`Windy: gusts to ${r0(C.w(gust))} ${C.wU()} ${when(gi).replace('Today','today').replace('Tmrw','tomorrow')}`}
