@@ -681,9 +681,14 @@ function renderFeel(){
   const tm=hh=>hm(D+hh*HR).replace(':00','');
   const win=a=>{const ok=lift.filter(hh=>['corn','edge'].includes(at(a,hh)));if(!ok.length)return null;return `${a.n} ${tm(ok[0])}–${tm(Math.min(16,ok[ok.length-1]+1))}`};
   const heavyAt=main.map(a=>({a,hh:lift.find(hh=>at(a,hh)==='heavy')})).filter(x=>x.hh!=null).sort((x,y)=>x.hh-y.hh)[0];
-  const crust9=main.some(a=>['ice','firm','dust'].includes(at(a,9)));
+  const crust9=main.some(a=>['ice','firm'].includes(at(a,9)));
+  const dustA=FEEL.asp.filter(a=>at(a,9)==='dust').map(a=>a.n.toLowerCase()),okA=FEEL.asp.filter(a=>['pack','pow','dry'].includes(at(a,9))).map(a=>a.n.toLowerCase());
+  const powAt=lift.find(hh=>main.some(a=>at(a,hh)==='pow'));
+  const lst=a=>a.length<3?a.join(' and '):a.slice(0,-1).join(', ')+' and '+a[a.length-1];
   let head,body;
   if(ks.has('pow')&&main.some(a=>at(a,9)==='pow')){head='Fresh snow: go early';body='Softest first thing. Sun and skier traffic will pack it as the day goes on.'}
+  else if(powAt!=null){head=`Snow piles up: powder by ${tm(powAt)}`;body=`New snow builds through the day, so it gets softer, not firmer.`+(dustA.length?` Early on, ${lst(dustA)} faces have only a thin layer over crust; ${okA.length?lst(okA)+' faces ski better':'groomers ski better'}.`:'')}
+  else if(dustA.length&&!ks.has('corn')){head=`Thin new snow over crust on ${lst(dustA)} faces`;body=`Looks soft, skis firm underneath.`+(okA.length?` ${lst(okA)[0].toUpperCase()+lst(okA).slice(1)} faces have consistent packed snow.`:'')+' Groomers are the safe bet.'}
   else if(ks.has('corn')){const w=main.map(win).filter(Boolean);head=`${crust9?'Firm at 9. ':''}Corn by ${tm(best.hh)} on ${best.a.n.toLowerCase()} faces`;body=`Best windows: ${w.join(' · ')}.`+(heavyAt?` Move off ${heavyAt.a.n.toLowerCase()} faces by ${tm(heavyAt.hh)} before it turns to mush.`:' Follow the sun: east, then south, then west.')}
   else if(crust9&&ks.has('edge')){head=`Firm morning, edgeable by ${tm(best.hh)}`;body=`Crust warms enough to carve but never turns to true corn. Best: ${best.a.n.toLowerCase()} faces around ${tm(best.hh)}. Groomed runs start softer than ungroomed crust.`}
   else if(crust9||[...ks].some(k=>k==='ice'||k==='firm')){const hi=main.flatMap(a=>lift.map(hh=>({a,hh,c:cell(a,hh)}))).filter(x=>x.c).sort((x,y)=>y.c.E-x.c.E)[0];head='Frozen crust most of the day';body=`Not enough sun or warmth to thaw it. Softest around ${tm(hi.hh)} on ${hi.a.n.toLowerCase()} faces. Stick to groomers and keep edges sharp.`}
