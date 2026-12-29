@@ -2,8 +2,9 @@
 <html lang="en"><head><meta charset="utf-8">
 <title>Cleaning days</title>
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'unsafe-inline'; img-src 'self' data:; connect-src 'self'; form-action 'none'; base-uri 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'unsafe-inline'; img-src 'self' data:; connect-src 'self' https://ntfy.sh; worker-src 'self'; manifest-src 'self'; form-action 'none'; base-uri 'none'">
 <meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="Cleaning">
+<link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="icon.png"><link rel="icon" href="icon.png">
 <meta name="robots" content="noindex,nofollow">
 <meta name="referrer" content="no-referrer">
@@ -45,6 +46,7 @@ button:focus-visible,a:focus-visible{outline:3px solid #0a6cff;outline-offset:3p
 .flag h2{font-size:27px}.flag h2:not(:first-child){margin-top:22px}
 .flag p{display:flex;gap:14px;align-items:center;font-size:21px;font-weight:500;line-height:1.25;margin-top:12px}
 .flag button{margin-top:22px;background:#fff;color:var(--ink)}
+.bell h2{font-size:25px}.bell p{margin-top:8px;color:var(--soft)}.bell button{margin-top:18px;background:var(--ink);color:#fff}.bell .quiet{margin-top:6px;background:none;color:var(--soft);min-height:48px;font-size:18px}
 .chip{flex:none;display:grid;place-items:center;width:50px;height:50px;border-radius:14px;background:linear-gradient(var(--c,#666),var(--c2,#555));color:var(--t,#fff);font-size:25px;font-weight:700;letter-spacing:-.02em}
 </style>
 <div class="in"><section class="card flag" id="flag" hidden aria-live="polite"><div id="what"></div><button id="saw">OK, I saw it</button></section></div>
@@ -67,6 +69,7 @@ button:focus-visible,a:focus-visible{outline:3px solid #0a6cff;outline-offset:3p
 .bar{height:10px;border-radius:5px;background:#0000002e;overflow:hidden;margin-bottom:10px}.bar i{display:block;height:100%;border-radius:5px;background:var(--t)}
 .ends{display:flex;justify-content:space-between;font-size:18px;font-weight:600;margin-bottom:20px}
 </style>
+<div class="in"><section class="card bell" id="bell" hidden><h2>Get alerts</h2><p id="bellsay"></p><button id="ring">Turn on alerts</button><button id="later" class="quiet">Not now</button></section></div>
 <div class="in" id="jobs" role="main"><section class="card"><h1>Loading…</h1></section></div>
 <style>
 .next{padding:22px 0 44px}.next h2{font-size:25px;margin:0 4px 12px}
@@ -79,9 +82,9 @@ button:focus-visible,a:focus-visible{outline:3px solid #0a6cff;outline-offset:3p
 .next li .pl{display:flex;gap:8px}
 .tag{display:inline-block;vertical-align:2px;margin-left:8px;background:var(--ink);color:#fff;font-size:15px;letter-spacing:0;border-radius:999px;padding:1px 10px}
 .next button{background:#fff;color:var(--ink);font-size:19px;min-height:56px}
-#chk{color:var(--soft);font-size:16px;text-align:center;margin-top:22px}
+#chk,#alerts{color:var(--soft);font-size:16px;text-align:center;margin-top:22px}
 </style>
-<section class="next"><div class="in"><h2>Coming up</h2><div class="card"><ul id="list"></ul></div><button id="all" hidden>Show more</button><p id="chk"></p></div></section>
+<section class="next"><div class="in"><h2>Coming up</h2><div class="card"><ul id="list"></ul></div><button id="all" hidden>Show more</button><p id="chk"></p><p id="alerts"></p></div></section>
 </div>
 <noscript>This page needs JavaScript.</noscript>
 <script src="app.js"></script></body></html>

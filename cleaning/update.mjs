@@ -1,10 +1,11 @@
 // Updates data.json, the encrypted schedule. No secrets live in this file.
-// On GitHub: CLEANING_CONFIG (a repo secret) holds the calendar links, everyone's keys and the alert topic.
+// On GitHub: CLEANING_CONFIG (a repo secret) holds the calendar links, everyone's keys and the alert mailbox.
 //   Logs there are public, so this prints no units, dates or links in that mode.
 // By hand: CLEANING_KEYS=key1,key2 node cleaning/update.mjs unit1.json unit2.json unit10.json
 //   Each input is a Google Calendar list_events result.
 // Add --early=UNIT when a guest has left early and the calendar hasn't caught up.
 import {webcrypto as wc} from 'node:crypto';
+import {info} from './push.mjs';
 import {readFileSync, writeFileSync, existsSync} from 'node:fs';
 const FILE = new URL('data.json', import.meta.url), UNITS = [1, 2, 10];
 const cfg = process.env.CLEANING_CONFIG ? JSON.parse(Buffer.from(process.env.CLEANING_CONFIG.trim(), 'base64').toString('utf8')) : null;
@@ -96,10 +97,11 @@ UNITS.forEach((unit, i) => {
   }
 });
 cleans.sort((a, b) => a.out < b.out ? -1 : a.out > b.out ? 1 : a.unit - b.unit);
-const same = JSON.stringify([cleans, removed, early]) === JSON.stringify([prev.cleans.filter(c => c.out >= today), prev.removed, prev.early || []]);
+const push = cfg ? info(cfg) : prev.push;
+const same = JSON.stringify(push) === JSON.stringify(prev.push) && JSON.stringify([cleans, removed, early]) === JSON.stringify([prev.cleans.filter(c => c.out >= today), prev.removed, prev.early || []]);
 const publish = !same || (cfg && prev.src !== 'airbnb') || Date.now() - Date.parse(prev.checked) > 3 * 36e5 || process.argv.includes('--force');
 if (publish) {
-  const text = JSON.stringify({checked: new Date().toISOString(), staleHours: 12, src: cfg ? 'airbnb' : 'google', who: process.env.CLEANING_WHO || prev.who || '', cleans, removed, early});
+  const text = JSON.stringify({checked: new Date().toISOString(), staleHours: 12, src: cfg ? 'airbnb' : 'google', who: process.env.CLEANING_WHO || prev.who || '', cleans, removed, early, push});
   const pad = Buffer.from(text.padEnd(Math.ceil(text.length / 8192) * 8192)); // hides how many bookings there are
   const inner = wc.getRandomValues(new Uint8Array(16)), box = await enc(inner, pad);
   box.keys = [];
@@ -107,7 +109,7 @@ if (publish) {
   writeFileSync(FILE, JSON.stringify(box) + '\n');
 }
 // Phone alerts go to a file outside the repo. The workflow sends them after the push works.
-if (cfg?.topic && process.env.ALERT_FILE && (note.length || prev.src !== 'airbnb')) {
+if (cfg && process.env.ALERT_FILE && note.length) {
   const say = o => o === today ? 'today' : new Date(o + 'T12:00:00Z').toLocaleDateString('en-US', {timeZone: 'UTC', weekday: 'long', month: 'long', day: 'numeric'});
   const lines = note.map(n => {
     const [, kind, unit, d] = n.match(/^(NEW|CANCELED|LEFT EARLY) unit (\d+),?(?: was)? (\S+)$/);
@@ -115,10 +117,7 @@ if (cfg?.topic && process.env.ALERT_FILE && (note.length || prev.src !== 'airbnb
     const e = early.find(x => x.unit === +unit && x.was === d);
     return `Clean Unit ${unit} ${say(e.out)}, not ${say(d)}. The guest left early.`;
   });
-  if (prev.src !== 'airbnb') lines.unshift('Cleaning alerts are on. You will get a message here when the schedule changes.');
   const soon = early.some(e => e.at === at) || cleans.some(c => c.at === at && c.out <= tomorrow) || removed.some(r => r.at === at && r.out <= tomorrow);
-  const night = hour < 7 || hour >= 21;
-  writeFileSync(process.env.ALERT_FILE, JSON.stringify({topic: cfg.topic, title: early.some(e => e.at === at) ? 'A guest left early' : 'Cleaning schedule changed',
-    message: lines.join('\n'), priority: night ? 2 : soon ? 5 : 3}));
+  writeFileSync(process.env.ALERT_FILE, JSON.stringify({title: early.some(e => e.at === at) ? 'A guest left early' : 'Cleaning schedule changed', body: lines.join('\n'), soon}));
 }
 console.log(publish ? 'PUBLISH' : 'NO CHANGE', ...(cfg ? [] : [cleans.length, 'cleanings;', note.join('; ') || 'nothing new']));

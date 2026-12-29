@@ -72,16 +72,41 @@ function draw(){const t=now(),shut=locked&&!demo();$('lock').hidden=!shut;$('app
   else h=job('none','No cleaning today','Nothing is on the list. Call '+who()+' to check.','');
   $('list').innerHTML=(all?days:days.slice(0,6)).map(d=>`<li><div><b>${day(d,{weekday:'long'})}${F.some(f=>f.k==='new'&&f.out===d)?'<span class="tag">New</span>':''}</b>${day(d,{month:'long',day:'numeric'})}${when(t.d,d)?' · '+when(t.d,d).toLowerCase():''}</div><div class="pl" aria-label="Units ${esc(units(d).join(', '))}">${units(d).map(u=>`<span class="chip ${cl(u)}">${esc(u)}</span>`).join('')}</div></li>`).join('');
   $('all').hidden=all||days.length<=6;
-  $('chk').textContent='Last checked '+new Date(D.checked).toLocaleString('en-US',{timeZone:TZ,weekday:'short',month:'short',day:'numeric',hour:'numeric',minute:'2-digit'})+'.'}
+  bell();$('chk').textContent='Last checked '+new Date(D.checked).toLocaleString('en-US',{timeZone:TZ,weekday:'short',month:'short',day:'numeric',hour:'numeric',minute:'2-digit'})+'.'}
  if(h!==shown){$('jobs').innerHTML=h;shown=h}}
 async function load(){
  if(K){try{const res=await fetch('data.json?t='+Math.floor(Date.now()/6e4),{cache:'no-store'});if(!res.ok)throw 0;const box=await res.json(),j=await open_(box);
   if(!j){data=K=null;mine='';S={};locked=true;['clean-box','clean-state'].forEach(LS.del);await vault('readwrite',o=>o.delete('key'))}
-  else{data=j;locked=failed=false;LS.set('clean-box',JSON.stringify(box));if(mine)await vault('readwrite',o=>o.put(K,'key'))}}
+  else{data=j;locked=failed=false;LS.set('clean-box',JSON.stringify(box));join(false).catch(()=>{});if(mine)await vault('readwrite',o=>o.put(K,'key'))}}
  catch{failed=true;if(!data)try{data=await open_(JSON.parse(LS.get('clean-box')))}catch{}}}
  draw()}
 $('unlock').addEventListener('submit',e=>{e.preventDefault();const m=$('code').value.trim().match(/(?:^|#)([\w-]{22})$/);
  if(!m){$('bad').hidden=false;return}$('bad').hidden=true;$('code').value='';mine=m[1];data=null;history.replaceState(null,'','#'+mine);H='';start()});
+// Alerts. The phone's push address goes to the mailbox encrypted with this person's key; GitHub picks it up.
+const ios=/iPhone|iPad|iPod/.test(navigator.userAgent),app=navigator.standalone===true||matchMedia('(display-mode: standalone)').matches;
+const can='serviceWorker' in navigator&&'PushManager' in window&&'Notification' in window;
+let on='',note='';
+const idOf=async e=>btoa(String.fromCharCode(...new Uint8Array(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(e))))).replace(/\+/g,'-').replace(/\//g,'_').slice(0,16);
+function bell(){const P=!demo()&&data&&data.push,perm=can?Notification.permission:'',skip=LS.get('clean-later');
+ let say='',go=false;
+ if(P&&!skip){if(can&&perm==='default'&&(!ios||app)){say='Your phone can tell you when a cleaning is added, moved or canceled.';go=true}
+  else if(ios&&!app)say='First, put this on your Home Screen. Tap Share, then Add to Home Screen. Then open it from there.'}
+ $('bell').hidden=!say;$('bellsay').textContent=note||say;$('ring').hidden=!go;
+ $('alerts').textContent=!P||!can?'':perm==='denied'?'Alerts are off. You can turn them on in Settings, under Notifications.':perm==='granted'?(P.on.includes(on)?'Alerts are on.':'Alerts are being set up. It can take an hour.'):''}
+async function join(ask){const P=data&&data.push;if(!P||!can||!K||demo())return;
+ if(ask&&await Notification.requestPermission()!=='granted')return bell();
+ if(Notification.permission!=='granted')return;
+ await navigator.serviceWorker.register('sw.js');const reg=await navigator.serviceWorker.ready;let s=await reg.pushManager.getSubscription();
+ const key=s&&s.options&&s.options.applicationServerKey&&btoa(String.fromCharCode(...new Uint8Array(s.options.applicationServerKey))).replace(/\+/g,'-').replace(/\//g,'_').replace(/=/g,'');
+ if(s&&key&&key!==P.key){await s.unsubscribe();s=null}
+ if(!s)s=await reg.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:b64(P.key)});
+ on=await idOf(s.endpoint);const last=LS.get('clean-sent')||'';
+ if(!P.on.includes(on)&&(ask||!last.startsWith(on)||Date.now()-last.slice(17)>108e5)){const iv=crypto.getRandomValues(new Uint8Array(12)),b=a=>btoa(String.fromCharCode(...new Uint8Array(a))).replace(/\+/g,'-').replace(/\//g,'_').replace(/=/g,'');
+  const r=await fetch('https://ntfy.sh/'+encodeURIComponent(P.box),{method:'POST',body:JSON.stringify({iv:b(iv),ct:b(await crypto.subtle.encrypt({name:'AES-GCM',iv},K,new TextEncoder().encode(JSON.stringify(s))))})});
+  if(!r.ok)throw 0;LS.set('clean-sent',on+' '+Date.now())}
+ bell()}
+$('ring').addEventListener('click',()=>{note='';join(true).catch(()=>{note='That didn’t work. Check your internet and try again.';bell()})});
+$('later').addEventListener('click',()=>{LS.set('clean-later','1');bell()});
 $('jobs').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;if(b.dataset.r)return load();setDone(now().d,b.dataset.u,!!b.dataset.v);draw();scrollTo(0,0)});
 $('all').addEventListener('click',()=>{all=true;draw()});
 $('saw').addEventListener('click',()=>{const k=flags(now()).map(f=>fk(f.k,f));
