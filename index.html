@@ -31,7 +31,7 @@
   }
   #start:disabled { background: var(--line); color: var(--dim); }
   #dial { flex: 1; display: flex; align-items: center; justify-content: center; min-height: 0; }
-  #gauge { height: 100%; max-height: 470px; max-width: 100%; aspect-ratio: 1 / 1; display: block; cursor: default; }
+  #gauge { height: 100%; max-height: 490px; max-width: 100%; aspect-ratio: 300 / 314; display: block; cursor: default; }
   #trip { cursor: pointer; }
   #tripRow { display: flex; justify-content: center; align-items: center; flex-wrap: wrap; gap: 8px; margin: 2px 0 8px; }
   #tripReset {
@@ -87,7 +87,7 @@
 </header>
 
 <div id="dial">
-  <svg id="gauge" viewBox="0 0 300 300" role="img" aria-label="Speedometer"></svg>
+  <svg id="gauge" viewBox="0 0 300 314" role="img" aria-label="Speedometer"></svg>
 </div>
 
 <div id="tripRow">
@@ -99,6 +99,7 @@
   <div class="seg" id="skins" role="group" aria-label="Gauge style">
     <button type="button" data-skin="porsche" aria-pressed="true">Porsche</button>
     <button type="button" data-skin="mini" aria-pressed="false">Mini</button>
+    <button type="button" data-skin="ferrari" aria-pressed="false">Ferrari</button>
   </div>
 </div>
 
@@ -162,75 +163,163 @@
   const FONT = "'Helvetica Neue', Arial, sans-serif";
   const MONO = "ui-monospace, Menlo, 'Courier New', monospace";
 
-  // ---------------------------------------------------------------- PORSCHE
-  // 911 style: 0-180 mph. Angles measured from the 911 photo: the first 30 mph is compressed
-  // (0 sits at about 8 o'clock, 30 at 9 o'clock), then about 43 degrees per 30 mph up to 180.
-  // Numerals every 30, thick ticks at the numerals, thin ticks every 10, drum odometers above and below the hub.
-  const PORSCHE_SVG = `
-    <defs>
-      <linearGradient id="rim" x1="0" y1="0" x2="1" y2="1">
-        <stop offset="0" stop-color="#6b6e74"/><stop offset=".35" stop-color="#1a1c1f"/>
-        <stop offset=".7" stop-color="#2c2f33"/><stop offset="1" stop-color="#0d0e10"/>
-      </linearGradient>
-      <linearGradient id="rim2" x1="0" y1="0" x2="0" y2="1">
-        <stop offset="0" stop-color="#2d2d30"/><stop offset="1" stop-color="#050505"/>
-      </linearGradient>
-      <radialGradient id="face" cx="50%" cy="42%" r="68%">
-        <stop offset="0" stop-color="#17181a"/><stop offset="1" stop-color="#050506"/>
-      </radialGradient>
-      <radialGradient id="faceShade" cx="50%" cy="50%" r="50%">
-        <stop offset=".86" stop-color="#000" stop-opacity="0"/><stop offset="1" stop-color="#000" stop-opacity=".55"/>
-      </radialGradient>
-      <linearGradient id="drumShade" x1="0" y1="0" x2="0" y2="1">
-        <stop offset="0" stop-color="#000" stop-opacity=".75"/><stop offset=".28" stop-color="#000" stop-opacity="0"/>
-        <stop offset=".72" stop-color="#000" stop-opacity="0"/><stop offset="1" stop-color="#000" stop-opacity=".8"/>
-      </linearGradient>
-      <linearGradient id="needleBody" x1="0" y1="0" x2="1" y2="0">
-        <stop offset="0" stop-color="#d93d0c"/><stop offset=".45" stop-color="#ff5a22"/><stop offset="1" stop-color="#e8470f"/>
-      </linearGradient>
-      <radialGradient id="hubGrad" cx="38%" cy="32%" r="75%">
-        <stop offset="0" stop-color="#2a2a2d"/><stop offset=".6" stop-color="#0e0e10"/><stop offset="1" stop-color="#030303"/>
-      </radialGradient>
-      <linearGradient id="glare" x1="0" y1="0" x2="0" y2="1">
-        <stop offset="0" stop-color="#fff" stop-opacity=".10"/><stop offset="1" stop-color="#fff" stop-opacity="0"/>
-      </linearGradient>
-      <clipPath id="faceClip"><circle cx="150" cy="150" r="136"/></clipPath>
-      <filter id="needleShadow" filterUnits="userSpaceOnUse" x="0" y="0" width="300" height="300">
-        <feDropShadow dx="2" dy="3.2" stdDeviation="1.6" flood-color="#000" flood-opacity=".65"/>
-      </filter>
-    </defs>
-    <circle cx="150" cy="150" r="149" fill="url(#rim)"/>
-    <circle cx="150" cy="150" r="146" fill="#0a0a0b"/>
-    <circle cx="150" cy="150" r="144" fill="url(#rim2)"/>
-    <circle cx="150" cy="150" r="138.5" fill="#000"/>
-    <circle cx="150" cy="150" r="136" fill="url(#face)"/>
-    <circle cx="150" cy="150" r="136" fill="url(#faceShade)"/>
-    <g id="minor"></g>
-    <g id="major"></g>
-    <g id="labels" font-family="'Helvetica Neue', 'Arial Narrow', Arial, sans-serif" font-weight="700"></g>
-    <g id="odo"></g>
-    <g id="trip"><g id="tripDigits"></g></g>
-    <text id="dialUnit" x="150" y="226" text-anchor="middle" fill="#f1efe9" font-size="13" font-weight="700" letter-spacing="1.2" font-family="'Helvetica Neue', Arial, sans-serif"></text>
-    <text id="elevText" x="150" y="252" text-anchor="middle" fill="#f1efe9" font-size="14" font-weight="700" letter-spacing="1" font-family="'Helvetica Neue', Arial, sans-serif">ELEV --</text>
-    <text x="150" y="272" text-anchor="middle" fill="#5a574f" font-size="7" letter-spacing="2.4" font-family="'Helvetica Neue', Arial, sans-serif">SPEED TIME</text>
-    <circle cx="150" cy="150" r="17" fill="url(#hubGrad)" stroke="#000" stroke-width="1"/>
-    <circle cx="150" cy="150" r="14.5" fill="none" stroke="#2a2a2d" stroke-width=".6"/>
-    <g filter="url(#needleShadow)">
-      <g id="needle">
-        <polygon points="147.5,43 152.5,43 153.4,166 146.6,166" fill="url(#needleBody)"/>
-        <polygon points="148.3,43 149.4,43 149.6,166 148.4,166" fill="#ff9a70" opacity=".35"/>
-      </g>
-    </g>
-    <g clip-path="url(#faceClip)" pointer-events="none">
-      <ellipse cx="100" cy="62" rx="125" ry="62" transform="rotate(-24 100 62)" fill="url(#glare)"/>
-    </g>`;
+  // ----------------------------------------------------------- DRAWING HELPERS
+  const f2 = n => n.toFixed(2);
+  function arcPath(r, a0, a1) {
+    const [x0, y0] = pt(a0, r), [x1, y1] = pt(a1, r);
+    return `M${f2(x0)},${f2(y0)}A${r},${r} 0 0 1 ${f2(x1)},${f2(y1)}`;
+  }
+  // A metal ring lit from one side: many short arcs, each shaded by how much it faces the light,
+  // with a sharp highlight toward the light and a soft reflection on the far side.
+  function ringShade(r, w, light, base, amp, hue = 220, sat = 5, n = 72) {
+    let out = '';
+    for (let i = 0; i < n; i++) {
+      const a0 = i * 360 / n, a1 = a0 + 360 / n + 0.7, mid = (a0 + a1) / 2;
+      const d = Math.cos((mid - light) * Math.PI / 180);
+      const L = base + amp * (0.3 * (d + 1) / 2 + Math.pow(Math.max(0, d), 6) + 0.45 * Math.pow(Math.max(0, -d), 10));
+      out += `<path d="${arcPath(r, a0, a1)}" stroke="hsl(${hue} ${sat}% ${Math.min(97, L).toFixed(1)}%)" stroke-width="${w}" fill="none"/>`;
+    }
+    return out;
+  }
+  // Straight knurling: a dark groove and a lit edge for every tooth. The lit edges get brighter
+  // on the side of the ring that faces the light.
+  function knurl(rIn, rOut, n, light, groove = '#000', lit = '#fff') {
+    const sectors = 12, hi = Array.from({ length: sectors }, () => ''), dk = [];
+    const step = 360 / n, pitch = step * Math.PI / 180 * rOut;
+    for (let i = 0; i < n; i++) {
+      const a = i * step, [x1, y1] = pt(a, rIn), [x2, y2] = pt(a, rOut);
+      dk.push(`M${f2(x1)},${f2(y1)}L${f2(x2)},${f2(y2)}`);
+      const b = a + step * 0.62, [u1, v1] = pt(b, rIn), [u2, v2] = pt(b, rOut);
+      hi[Math.floor(a / (360 / sectors)) % sectors] += `M${f2(u1)},${f2(v1)}L${f2(u2)},${f2(v2)}`;
+    }
+    let out = `<path d="${dk.join('')}" stroke="${groove}" stroke-opacity=".85" stroke-width="${f2(pitch * 0.36)}" fill="none"/>`;
+    hi.forEach((d, k) => {
+      const mid = (k + 0.5) * 360 / sectors, c = Math.cos((mid - light) * Math.PI / 180);
+      const o = 0.08 + 0.8 * Math.pow(Math.max(0, c), 2.2);
+      out += `<path d="${d}" stroke="${lit}" stroke-opacity="${o.toFixed(2)}" stroke-width="${f2(pitch * 0.2)}" fill="none"/>`;
+    });
+    return out;
+  }
+  // A printed tick: a thin tapered wedge, a little wider at the outer end.
+  function tickPoly(a, r1, r2, w1, w2) {
+    const rad = a * Math.PI / 180, ux = Math.sin(rad), uy = -Math.cos(rad), px = -uy, py = ux;
+    const P = (r, w, sgn) => `${f2(CX + r * ux + sgn * px * w / 2)},${f2(CY + r * uy + sgn * py * w / 2)}`;
+    return `${P(r1, w1, 1)} ${P(r2, w2, 1)} ${P(r2, w2, -1)} ${P(r1, w1, -1)}`;
+  }
+  // Fine grain over a dial face, so it reads as printed card or paint and not a flat fill.
+  const GRAIN = (id, strength) => `<filter id="${id}" x="0" y="0" width="100%" height="100%">
+        <feTurbulence type="fractalNoise" baseFrequency=".9" numOctaves="2" stitchTiles="stitch" result="n"/>
+        <feColorMatrix type="saturate" values="0" in="n" result="g"/>
+        <feComponentTransfer in="g"><feFuncA type="linear" slope="${strength}"/></feComponentTransfer>
+        <feComposite in2="SourceGraphic" operator="in"/></filter>`;
+  // Fine concentric turning marks, like a machined dial.
+  const turned = (r0, r1, step, op) => { let o = ''; for (let r = r0; r <= r1; r += step) o += `<circle cx="150" cy="150" r="${r}" fill="none" stroke="#fff" stroke-opacity="${op}" stroke-width=".5"/>`; return o; };
 
   function drum(g, x, y, w, h, id, light) {
     el('rect', { x, y, width: w, height: h, rx: 2.5, fill: light ? '#e9e5d7' : '#050505', stroke: '#2b2b2d', 'stroke-width': .8 }, g);
     el('text', { x: x + w / 2, y: y + h * 0.745, 'text-anchor': 'middle', fill: light ? '#0a0a0a' : '#f1efe9',
       'font-size': h * 0.7, 'font-weight': 700, 'font-family': FONT, id }, g);
     el('rect', { x, y, width: w, height: h, rx: 2.5, fill: 'url(#drumShade)', 'pointer-events': 'none' }, g);
+    el('line', { x1: x + 1, y1: y + 0.6, x2: x + w - 1, y2: y + 0.6, stroke: '#fff', 'stroke-opacity': .16, 'stroke-width': .6 }, g);
   }
+
+  // An LCD window used by the Mini and Ferrari: odometer, elevation and trip. Unlit digits show faintly.
+  const lcd = (main, soft) => `
+    <rect x="94" y="176" width="112" height="54" rx="6" fill="#030304" stroke="#34373c" stroke-width="1"/>
+    <rect x="95.6" y="177.6" width="108.8" height="50.8" rx="5" fill="none" stroke="#000" stroke-opacity=".9" stroke-width="1.4"/>
+    <g font-family="${MONO}" fill="${main}">
+      <text x="138" y="197" text-anchor="middle" font-size="17" font-weight="700" letter-spacing="1.5" fill-opacity=".07">888888</text>
+      <text x="177" y="197" font-size="8" font-weight="600" fill-opacity=".07">88</text>
+    </g>
+    <g filter="url(#lcdGlow)" font-family="${MONO}" fill="${main}">
+      <text id="lcdOdo" x="138" y="197" text-anchor="middle" font-size="17" font-weight="700" letter-spacing="1.5">042069</text>
+      <text id="lcdUnit" x="177" y="197" font-size="8" font-weight="600">MI</text>
+      <text id="elevText" x="150" y="212" text-anchor="middle" font-size="10.5" font-weight="700" letter-spacing=".6" fill="${soft}">ELEV --</text>
+      <g id="trip" style="cursor:pointer">
+        <rect x="100" y="215" width="100" height="13" fill="transparent"/>
+        <text id="lcdTrip" x="150" y="225" text-anchor="middle" font-size="9" font-weight="600" letter-spacing=".6">TRIP 000.0 MI</text>
+      </g>
+    </g>
+    <path d="M97,178 H178 L170,228 H97 Z" fill="#fff" fill-opacity=".035" pointer-events="none"/>`;
+
+  // ---------------------------------------------------------------- PORSCHE
+  // 911 style: 0-180 mph. Angles measured from the 911 photo: the first 30 mph is compressed
+  // (0 sits at about 8 o'clock, 30 at 9 o'clock), then about 43 degrees per 30 mph up to 180.
+  // Numerals every 30, thick ticks at the numerals, thin ticks every 10, drum odometers above and below the hub.
+  const PORSCHE_SVG = `
+    <defs>
+      <radialGradient id="face" cx="50%" cy="42%" r="68%">
+        <stop offset="0" stop-color="#18191b"/><stop offset="1" stop-color="#050506"/>
+      </radialGradient>
+      <radialGradient id="faceShade" cx="50%" cy="50%" r="50%">
+        <stop offset=".84" stop-color="#000" stop-opacity="0"/><stop offset="1" stop-color="#000" stop-opacity=".62"/>
+      </radialGradient>
+      <linearGradient id="drumShade" x1="0" y1="0" x2="0" y2="1">
+        <stop offset="0" stop-color="#000" stop-opacity=".78"/><stop offset=".28" stop-color="#000" stop-opacity="0"/>
+        <stop offset=".72" stop-color="#000" stop-opacity="0"/><stop offset="1" stop-color="#000" stop-opacity=".82"/>
+      </linearGradient>
+      <linearGradient id="needleBody" x1="0" y1="0" x2="1" y2="0">
+        <stop offset="0" stop-color="#c93808"/><stop offset=".4" stop-color="#ff5d24"/><stop offset=".62" stop-color="#ff7a40"/><stop offset="1" stop-color="#d9400d"/>
+      </linearGradient>
+      <radialGradient id="hubGrad" cx="36%" cy="30%" r="78%">
+        <stop offset="0" stop-color="#3a3b3f"/><stop offset=".55" stop-color="#101113"/><stop offset="1" stop-color="#030303"/>
+      </radialGradient>
+      <linearGradient id="knobG" x1="0" y1="0" x2="1" y2="0">
+        <stop offset="0" stop-color="#050505"/><stop offset=".3" stop-color="#3b3c40"/><stop offset=".55" stop-color="#17181a"/><stop offset="1" stop-color="#050505"/>
+      </linearGradient>
+      <linearGradient id="glare" x1="0" y1="0" x2="0" y2="1">
+        <stop offset="0" stop-color="#fff" stop-opacity=".11"/><stop offset="1" stop-color="#fff" stop-opacity="0"/>
+      </linearGradient>
+      <clipPath id="faceClip"><circle cx="150" cy="150" r="137"/></clipPath>
+      <filter id="needleShadow" filterUnits="userSpaceOnUse" x="0" y="0" width="300" height="314">
+        <feDropShadow dx="2.2" dy="3.4" stdDeviation="1.7" flood-color="#000" flood-opacity=".7"/>
+      </filter>
+      ${GRAIN('grain', '.1')}
+    </defs>
+    <circle cx="150" cy="150" r="149" fill="#0a0a0b"/>
+    ${ringShade(148.3, 1.4, -40, 22, 52, 215, 5)}
+    <circle cx="150" cy="150" r="147.4" fill="#141517"/>
+    ${knurl(141.6, 147.4, 240, -40)}
+    <circle cx="150" cy="150" r="141.2" fill="#050506"/>
+    ${ringShade(139.9, 2.2, -40, 14, 46, 215, 4, 120)}
+    <circle cx="150" cy="150" r="138.6" fill="#000"/>
+    <circle cx="150" cy="150" r="137" fill="url(#face)"/>
+    <circle cx="150" cy="150" r="137" fill="#fff" filter="url(#grain)"/>
+    <circle cx="150" cy="150" r="137" fill="url(#faceShade)"/>
+    <g id="minor"></g>
+    <g id="major"></g>
+    <g id="labels"></g>
+    <g id="odo"></g>
+    <g id="trip"><g id="tripDigits"></g></g>
+    <g fill="#0a0a0a" stroke="#2a2a2c" stroke-width=".8"><circle cx="97" cy="153" r="2.4"/><circle cx="203" cy="151" r="2.4"/></g>
+    <g transform="translate(-13 0)" stroke="#2d4d7e" stroke-width="1.1" fill="none" stroke-linecap="round" opacity=".85">
+      <path d="M184,64 q9,0 9,6.5 q0,6.5 -9,6.5 z"/><path d="M180,65.5 h-6 M180,70.5 h-6 M180,75.5 h-6"/>
+    </g>
+    <text id="dialUnit" x="150" y="226" text-anchor="middle" fill="#f1efe9" font-size="13" font-weight="700" letter-spacing="1.2" font-family="'Helvetica Neue', Arial, sans-serif"></text>
+    <text id="elevText" x="150" y="251" text-anchor="middle" fill="#f1efe9" font-size="14" font-weight="700" letter-spacing="1" font-family="'Helvetica Neue', Arial, sans-serif">ELEV --</text>
+    <text x="150" y="270" text-anchor="middle" fill="#5a574f" font-size="7" letter-spacing="2.4" font-family="'Helvetica Neue', Arial, sans-serif">SPEED TIME</text>
+    <circle cx="150" cy="150" r="18" fill="url(#hubGrad)" stroke="#000" stroke-width="1"/>
+    ${ringShade(16.6, 1.1, -40, 14, 38, 215, 4, 48)}
+    <circle cx="150" cy="150" r="13" fill="none" stroke="#000" stroke-opacity=".55" stroke-width=".8"/>
+    <g filter="url(#needleShadow)">
+      <g id="needle">
+        <polygon points="147.5,43 152.5,43 153.4,166 146.6,166" fill="url(#needleBody)"/>
+        <polygon points="147.5,43 152.5,43 153.4,166 146.6,166" fill="none" stroke="#000" stroke-opacity=".35" stroke-width=".5"/>
+        <polygon points="148.6,44 150,44 150.1,164 148.7,164" fill="#ffc2a0" opacity=".42"/>
+      </g>
+    </g>
+    <circle cx="150" cy="150" r="5.2" fill="#0d0e10" stroke="#3b3c40" stroke-width=".7"/>
+    <path d="M147.1,152.9 L152.9,147.1" stroke="#000" stroke-width="1.1"/>
+    <g class="tripknob" style="cursor:pointer">
+      <rect x="145.6" y="285" width="8.8" height="14" fill="#08080a"/>
+      <rect x="140.5" y="296" width="19" height="16" rx="3" fill="url(#knobG)" stroke="#000" stroke-width=".8"/>
+      ${[0,1,2,3,4,5,6].map(i => `<line x1="141.4" y1="${298 + i * 2}" x2="158.6" y2="${298 + i * 2}" stroke="#000" stroke-opacity=".7" stroke-width=".6"/>`).join('')}
+      <rect x="143" y="296.8" width="14" height="1.6" rx=".8" fill="#fff" fill-opacity=".22"/>
+    </g>
+    <g clip-path="url(#faceClip)" pointer-events="none">
+      <ellipse cx="100" cy="62" rx="125" ry="62" transform="rotate(-24 100 62)" fill="url(#glare)"/>
+      <path d="M232,228 A98,98 0 0 1 176,262" stroke="#fff" stroke-opacity=".07" stroke-width="3" fill="none" stroke-linecap="round"/>
+    </g>`;
 
   const PORSCHE = {
     label: 'Porsche', aria: 'Vintage sports car speedometer', accent: '#ff5a1f',
@@ -238,8 +327,8 @@
     angle: makeAngle([[0, -123], [30, -93], [60, -49.7], [90, -6.4], [120, 36.9], [150, 80.2], [180, 123]]),
     max: 180,
     minorStep: { imperial: 10, metric: 10 / KM },
-    scale: { minorR: [118, 126], minorW: 1.4, minorColor: '#8a877f', majorR: [108, 129], majorW: 4, majorColor: '#f1efe9',
-             labelR: 91, size: { speed: 20, time: 12.5 }, weight: 800, fill: '#f5f3ec', family: FONT },
+    scale: { minorR: [118, 126], minorW: [1.1, 1.5], minorColor: '#908d84', majorR: [108, 129], majorW: [3.4, 4.6], majorColor: '#f3f1ea',
+             labelR: 91, size: { speed: 20, time: 12.5 }, weight: 800, fill: '#f5f3ec', family: FONT, shadow: 'rgba(0,0,0,.8)' },
     ticks: {
       imperial: [[30, 40, 60, 90, 120, 150, 180], range(30, 180, 30), range(0, 180, 30)],
       metric:   [kmh([60, 75, 100, 120, 150, 200, 240]), kmh([30, 60, 90, 120, 150, 180, 240]), kmh(range(0, 270, 30))],
@@ -248,10 +337,12 @@
     buildReadouts() {
       const og = $('odo'); og.innerHTML = '';
       { const w = 15, gap = 2.5, h = 24, n = 6, x0 = 150 - (n * w + (n - 1) * gap) / 2;
-        for (let i = 0; i < n; i++) drum(og, x0 + i * (w + gap), 108, w, h, 'odo' + i, false); }
+        el('rect', { x: x0 - 3.5, y: 104.5, width: n * w + (n - 1) * gap + 7, height: h + 7, rx: 4, fill: '#020203', stroke: '#2f3135', 'stroke-width': .9 }, og);
+        for (let i = 0; i < n; i++) drum(og, x0 + i * (w + gap), 108, w, h, 'odo' + i, false);
+        el('path', { d: `M${x0 - 2},105.5 H${x0 + 56} L${x0 + 46},${108 + h + 2} H${x0 - 2} Z`, fill: '#fff', 'fill-opacity': .04, 'pointer-events': 'none' }, og); }
       const tg = $('tripDigits'); tg.innerHTML = '';
       { const w = 14, gap = 2, h = 20, n = 4, y = 176, x0 = 150 - (n * w + (n - 1) * gap) / 2;
-        el('rect', { x: x0 - 5, y: y - 5, width: n * w + (n - 1) * gap + 10, height: h + 10, fill: 'transparent' }, tg);
+        el('rect', { x: x0 - 3.5, y: y - 3.5, width: n * w + (n - 1) * gap + 7, height: h + 7, rx: 4, fill: '#020203', stroke: '#2f3135', 'stroke-width': .9 }, tg);
         for (let i = 0; i < n; i++) drum(tg, x0 + i * (w + gap), y, w, h, 'trip' + i, i === n - 1); }
     },
     renderReadouts(o, t) {
@@ -265,65 +356,64 @@
   // white numerals on a dark face inside a chrome ring, thin orange needle, amber LCD at the bottom.
   const MINI_SVG = `
     <defs>
-      <linearGradient id="chrome" x1="0" y1="0" x2="1" y2="1">
-        <stop offset="0" stop-color="#f6f7f9"/><stop offset=".18" stop-color="#8d929a"/><stop offset=".38" stop-color="#2b2e33"/>
-        <stop offset=".55" stop-color="#d3d6db"/><stop offset=".75" stop-color="#5c6068"/><stop offset="1" stop-color="#eceef1"/>
-      </linearGradient>
       <radialGradient id="mface" cx="50%" cy="38%" r="78%">
-        <stop offset="0" stop-color="#202327"/><stop offset=".7" stop-color="#101214"/><stop offset="1" stop-color="#08090a"/>
+        <stop offset="0" stop-color="#23262a"/><stop offset=".7" stop-color="#111315"/><stop offset="1" stop-color="#08090a"/>
       </radialGradient>
       <radialGradient id="mshade" cx="50%" cy="50%" r="50%">
-        <stop offset=".82" stop-color="#000" stop-opacity="0"/><stop offset="1" stop-color="#000" stop-opacity=".6"/>
+        <stop offset=".8" stop-color="#000" stop-opacity="0"/><stop offset="1" stop-color="#000" stop-opacity=".66"/>
       </radialGradient>
       <linearGradient id="mneedle" x1="0" y1="0" x2="1" y2="0">
-        <stop offset="0" stop-color="#c33000"/><stop offset=".5" stop-color="#ff6a1c"/><stop offset="1" stop-color="#c33000"/>
+        <stop offset="0" stop-color="#b92c00"/><stop offset=".45" stop-color="#ff6a1c"/><stop offset=".6" stop-color="#ff8a45"/><stop offset="1" stop-color="#b92c00"/>
       </linearGradient>
       <radialGradient id="mhub" cx="38%" cy="32%" r="75%">
         <stop offset="0" stop-color="#ffffff"/><stop offset=".45" stop-color="#9ba0a8"/><stop offset="1" stop-color="#2a2d31"/>
       </radialGradient>
       <linearGradient id="mglare" x1="0" y1="0" x2="0" y2="1">
-        <stop offset="0" stop-color="#fff" stop-opacity=".12"/><stop offset="1" stop-color="#fff" stop-opacity="0"/>
+        <stop offset="0" stop-color="#fff" stop-opacity=".13"/><stop offset="1" stop-color="#fff" stop-opacity="0"/>
       </linearGradient>
       <clipPath id="mclip"><circle cx="150" cy="150" r="137"/></clipPath>
-      <filter id="mshadow" filterUnits="userSpaceOnUse" x="0" y="0" width="300" height="300">
-        <feDropShadow dx="1.6" dy="2.6" stdDeviation="1.5" flood-color="#000" flood-opacity=".7"/>
+      <filter id="mshadow" filterUnits="userSpaceOnUse" x="0" y="0" width="300" height="314">
+        <feDropShadow dx="1.6" dy="2.6" stdDeviation="1.5" flood-color="#000" flood-opacity=".72"/>
       </filter>
       <filter id="lcdGlow" x="-20%" y="-40%" width="140%" height="180%">
         <feGaussianBlur stdDeviation=".9" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge>
       </filter>
+      ${GRAIN('grain', '.07')}
     </defs>
-    <circle cx="150" cy="150" r="149" fill="url(#chrome)"/>
-    <circle cx="150" cy="150" r="141" fill="#060607"/>
-    <circle cx="150" cy="150" r="139.5" fill="none" stroke="#3b3e43" stroke-width=".8"/>
-    <circle cx="150" cy="150" r="137" fill="url(#mface)"/>
-    <circle cx="150" cy="150" r="137" fill="url(#mshade)"/>
-    <circle cx="150" cy="150" r="86" fill="none" stroke="#202327" stroke-width="1"/>
+    <circle cx="150" cy="150" r="149.6" fill="#0c0d0e"/>
+    ${ringShade(145.4, 7.6, -38, 24, 66, 215, 3, 180)}
+    ${ringShade(149.1, 1, -38, 30, 66, 215, 3, 120)}
+    <circle cx="150" cy="150" r="141.4" fill="#08090a"/>
+    <circle cx="150" cy="150" r="140.6" fill="#0f1012"/>
+    ${knurl(137.4, 140.6, 200, -38)}
+    <circle cx="150" cy="150" r="137.2" fill="url(#mface)"/>
+    <circle cx="150" cy="150" r="137.2" fill="#fff" filter="url(#grain)"/>
+    <circle cx="150" cy="150" r="137.2" fill="url(#mshade)"/>
+    ${turned(14, 84, 3.5, 0.016)}
+    <circle cx="150" cy="150" r="86" fill="none" stroke="#2a2d31" stroke-width="1"/>
+    <circle cx="150" cy="150" r="86.9" fill="none" stroke="#000" stroke-opacity=".5" stroke-width=".7"/>
     <g id="minor"></g>
     <g id="major"></g>
-    <g id="labels" font-family="'Helvetica Neue', Helvetica, Arial, sans-serif"></g>
+    <g id="labels"></g>
     <text x="150" y="258" text-anchor="middle" fill="#4a4d53" font-size="7" letter-spacing="2.4" font-family="'Helvetica Neue', Arial, sans-serif">SPEED TIME</text>
     <text id="dialUnit" x="150" y="106" text-anchor="middle" fill="#a8adb5" font-size="9" font-weight="600" letter-spacing="2.2" font-family="'Helvetica Neue', Arial, sans-serif"></text>
-    <rect x="94" y="176" width="112" height="54" rx="6" fill="#050607" stroke="#2e3136" stroke-width="1"/>
-    <g filter="url(#lcdGlow)" font-family="${MONO}" fill="#ffae2b">
-      <text x="150" y="197" text-anchor="middle" font-size="17" font-weight="700" letter-spacing="1.5"><tspan id="lcdOdo">042069</tspan><tspan id="lcdUnit" font-size="8" dx="3" font-weight="600">MI</tspan></text>
-      <text id="elevText" x="150" y="212" text-anchor="middle" font-size="10.5" font-weight="700" letter-spacing=".6" fill="#ffd089">ELEV --</text>
-      <g id="trip" style="cursor:pointer">
-        <rect x="100" y="215" width="100" height="13" fill="transparent"/>
-        <text id="lcdTrip" x="150" y="225" text-anchor="middle" font-size="9" font-weight="600" letter-spacing=".6">TRIP 000.0 MI</text>
-      </g>
-    </g>
-    <circle cx="150" cy="150" r="13" fill="url(#mhub)" stroke="#15171a" stroke-width="1" filter="url(#mshadow)"/>
-    <circle cx="150" cy="150" r="4.5" fill="#0b0c0e"/>
+    ${lcd('#ffae2b', '#ffd089')}
+    <circle cx="150" cy="150" r="13.5" fill="#0b0c0e" filter="url(#mshadow)"/>
+    <circle cx="150" cy="150" r="12" fill="url(#mhub)"/>
+    ${ringShade(12.4, 1.3, -38, 30, 66, 215, 3, 48)}
+    <circle cx="150" cy="150" r="7.4" fill="none" stroke="#000" stroke-opacity=".28" stroke-width=".7"/>
     <g filter="url(#mshadow)">
       <g id="needle">
         <polygon points="150,30 153.2,150 146.8,150" fill="url(#mneedle)"/>
+        <polygon points="150,30 150.9,150 149.4,150" fill="#ffd0a8" opacity=".5"/>
         <polygon points="146.8,150 153.2,150 152,174 148,174" fill="#2d3035"/>
       </g>
     </g>
-    <circle cx="150" cy="150" r="13" fill="none" stroke="#c7cad0" stroke-width=".6" opacity=".6"/>
-    <circle cx="150" cy="150" r="4.5" fill="#0b0c0e" opacity="0"/>
+    <circle cx="150" cy="150" r="4.6" fill="#0b0c0e" stroke="#6a6e75" stroke-width=".6"/>
+    <path d="M147.4,152.6 L152.6,147.4" stroke="#7a7e85" stroke-width=".8"/>
     <g clip-path="url(#mclip)" pointer-events="none">
       <ellipse cx="104" cy="60" rx="126" ry="60" transform="rotate(-24 104 60)" fill="url(#mglare)"/>
+      <path d="M236,226 A100,100 0 0 1 178,262" stroke="#fff" stroke-opacity=".07" stroke-width="3" fill="none" stroke-linecap="round"/>
     </g>`;
 
   const MINI = {
@@ -332,8 +422,8 @@
     angle: makeAngle([[0, -132], [140, 132]]),
     max: 140,
     minorStep: { imperial: 5, metric: 5 / KM },
-    scale: { minorR: [119, 126], minorW: 1.1, minorColor: '#9aa0a8', majorR: [112, 127], majorW: 2.1, majorColor: '#f4f4f4',
-             labelR: 98, size: { speed: 12.5, time: 10.5 }, weight: 400, fill: '#f4f4f4', family: "'Helvetica Neue', Helvetica, Arial, sans-serif" },
+    scale: { minorR: [119, 126], minorW: [0.9, 1.2], minorColor: '#9aa0a8', majorR: [112, 127.5], majorW: [1.7, 2.4], majorColor: '#f4f4f4',
+             labelR: 98, size: { speed: 12.5, time: 10.5 }, weight: 400, fill: '#f4f4f4', family: "'Helvetica Neue', Helvetica, Arial, sans-serif", shadow: 'rgba(0,0,0,.75)' },
     ticks: {
       imperial: [[30, 40, 50, 60, 75, 100, 120], [30, 40, 60, 80, 100, 120], range(0, 140, 10)],
       metric:   [kmh([50, 60, 75, 100, 120, 150, 200]), kmh([30, 40, 60, 80, 100, 120, 150, 200]), kmh(range(0, 220, 20))],
@@ -347,7 +437,93 @@
     },
   };
 
-  const SKINS = { porsche: PORSCHE, mini: MINI };
+  // ---------------------------------------------------------------- FERRARI
+  // Yellow-faced dial with black numerals, a black knurled bezel and a red needle: 0-200 mph,
+  // numerals every 20, ticks every 10, red zone from 180, black LCD at the bottom.
+  const FA = v => -125 + 250 * v / 200;   // static angle used only for the red band below
+  const FERRARI_SVG = `
+    <defs>
+      <radialGradient id="fface" cx="50%" cy="38%" r="78%">
+        <stop offset="0" stop-color="#ffe03d"/><stop offset=".6" stop-color="#f5c000"/><stop offset="1" stop-color="#d49a00"/>
+      </radialGradient>
+      <radialGradient id="fshade" cx="50%" cy="50%" r="50%">
+        <stop offset=".78" stop-color="#3a2600" stop-opacity="0"/><stop offset="1" stop-color="#2a1b00" stop-opacity=".62"/>
+      </radialGradient>
+      <linearGradient id="fneedle" x1="0" y1="0" x2="1" y2="0">
+        <stop offset="0" stop-color="#8c0012"/><stop offset=".45" stop-color="#e5122a"/><stop offset=".6" stop-color="#ff3c4d"/><stop offset="1" stop-color="#8c0012"/>
+      </linearGradient>
+      <radialGradient id="fhub" cx="36%" cy="30%" r="78%">
+        <stop offset="0" stop-color="#55585d"/><stop offset=".5" stop-color="#16171a"/><stop offset="1" stop-color="#060607"/>
+      </radialGradient>
+      <linearGradient id="fglare" x1="0" y1="0" x2="0" y2="1">
+        <stop offset="0" stop-color="#fff" stop-opacity=".22"/><stop offset="1" stop-color="#fff" stop-opacity="0"/>
+      </linearGradient>
+      <clipPath id="fclip"><circle cx="150" cy="150" r="137"/></clipPath>
+      <filter id="fshadow" filterUnits="userSpaceOnUse" x="0" y="0" width="300" height="314">
+        <feDropShadow dx="2" dy="3.2" stdDeviation="1.7" flood-color="#2a1b00" flood-opacity=".6"/>
+      </filter>
+      <filter id="lcdGlow" x="-20%" y="-40%" width="140%" height="180%">
+        <feGaussianBlur stdDeviation=".9" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge>
+      </filter>
+      ${GRAIN('grain', '.12')}
+    </defs>
+    <circle cx="150" cy="150" r="149.4" fill="#070708"/>
+    ${ringShade(148.5, 1.3, -40, 20, 50, 215, 4)}
+    <circle cx="150" cy="150" r="147.5" fill="#101113"/>
+    ${knurl(141.4, 147.5, 180, -40)}
+    <circle cx="150" cy="150" r="141.1" fill="#050506"/>
+    ${ringShade(139.8, 2.6, -40, 28, 62, 215, 4, 120)}
+    <circle cx="150" cy="150" r="138.3" fill="#1a1100"/>
+    <circle cx="150" cy="150" r="137" fill="url(#fface)"/>
+    <circle cx="150" cy="150" r="137" fill="#000" filter="url(#grain)"/>
+    <circle cx="150" cy="150" r="137" fill="url(#fshade)"/>
+    <path d="${arcPath(132.2, FA(180), FA(200))}" stroke="#d3101e" stroke-width="4.4" fill="none"/>
+    <circle cx="150" cy="150" r="86" fill="none" stroke="#000" stroke-opacity=".16" stroke-width=".8"/>
+    <g id="minor"></g>
+    <g id="major"></g>
+    <g id="labels"></g>
+    <text x="150" y="258" text-anchor="middle" fill="#1a1200" fill-opacity=".62" font-size="7" letter-spacing="2.4" font-family="'Helvetica Neue', Arial, sans-serif">SPEED TIME</text>
+    <text id="dialUnit" x="150" y="106" text-anchor="middle" fill="#120d00" font-size="10" font-weight="800" letter-spacing="2" font-style="italic" font-family="'Helvetica Neue', Arial, sans-serif"></text>
+    ${lcd('#ffe9a6', '#fff3c9')}
+    <circle cx="150" cy="150" r="16" fill="url(#fhub)" stroke="#000" stroke-width="1" filter="url(#fshadow)"/>
+    ${ringShade(15.2, 1.4, -40, 26, 60, 215, 3, 48)}
+    <g filter="url(#fshadow)">
+      <g id="needle">
+        <polygon points="150,28 154.6,150 145.4,150" fill="url(#fneedle)"/>
+        <polygon points="150,28 151,150 149.2,150" fill="#ffa0a8" opacity=".55"/>
+        <polygon points="145.4,150 154.6,150 153,176 147,176" fill="#17181b"/>
+      </g>
+    </g>
+    <circle cx="150" cy="150" r="6" fill="#0c0d0f" stroke="#7a7e85" stroke-width=".7"/>
+    <path d="M146.9,153.1 L153.1,146.9" stroke="#8a8e95" stroke-width=".9"/>
+    <g clip-path="url(#fclip)" pointer-events="none">
+      <ellipse cx="102" cy="58" rx="126" ry="60" transform="rotate(-24 102 58)" fill="url(#fglare)"/>
+      <path d="M236,226 A100,100 0 0 1 178,262" stroke="#fff" stroke-opacity=".16" stroke-width="3" fill="none" stroke-linecap="round"/>
+    </g>`;
+
+  const FERRARI = {
+    label: 'Ferrari', aria: 'Yellow-faced sports car speedometer', accent: '#ffcc00',
+    svg: FERRARI_SVG,
+    angle: makeAngle([[0, -125], [200, 125]]),
+    max: 200,
+    minorStep: { imperial: 10, metric: 10 / KM },
+    scale: { minorR: [117, 127], minorW: [1.2, 1.6], minorColor: '#1a1200', majorR: [105, 128.5], majorW: [3, 4.2], majorColor: '#0d0a00',
+             labelR: 91, size: { speed: 16, time: 11 }, weight: 800, fill: '#0d0a00', italic: true, family: "'Helvetica Neue', Arial, sans-serif",
+             redFrom: 180, red: '#c4101c' },
+    ticks: {
+      imperial: [[30, 40, 60, 80, 100, 120, 150, 200], [30, 40, 60, 80, 100, 120, 150, 200], range(0, 200, 20)],
+      metric:   [kmh([60, 75, 100, 120, 150, 200, 250, 300]), kmh([30, 40, 60, 90, 120, 150, 200, 300]), kmh(range(0, 320, 40))],
+    },
+    unitLabel: m => m.short,
+    buildReadouts() {},
+    renderReadouts(o, t, unit) {
+      $('lcdOdo').textContent = o;
+      $('lcdUnit').textContent = unit;
+      $('lcdTrip').textContent = `TRIP ${t.slice(0, 3)}.${t[3]} ${unit}`;
+    },
+  };
+
+  const SKINS = { porsche: PORSCHE, mini: MINI, ferrari: FERRARI };
 
   // ------------------------------------------------------------------ STATE
   let system = 'imperial', MODES = SYSTEMS.imperial;
@@ -377,19 +553,20 @@
     major.innerHTML = ''; minor.innerHTML = ''; labels.innerHTML = '';
     const list = skin.ticks[system][mode];
     const isMajor = v => list.some(t => Math.abs(t - v) < 0.05);
+    const isRed = v => st.redFrom != null && v >= st.redFrom - 0.05;
     const step = skin.minorStep[system];
     for (let v = 0; v <= skin.max + 1e-6; v += step) {
       if (isMajor(v)) continue;
-      const a = skin.angle(v), [x1, y1] = pt(a, st.minorR[0]), [x2, y2] = pt(a, st.minorR[1]);
-      el('line', { x1, y1, x2, y2, stroke: st.minorColor, 'stroke-width': st.minorW }, minor);
+      el('polygon', { points: tickPoly(skin.angle(v), st.minorR[0], st.minorR[1], st.minorW[0], st.minorW[1]), fill: isRed(v) ? st.red : st.minorColor }, minor);
     }
     list.forEach(v => {
-      const a = skin.angle(v), [x1, y1] = pt(a, st.majorR[0]), [x2, y2] = pt(a, st.majorR[1]);
-      el('line', { x1, y1, x2, y2, stroke: st.majorColor, 'stroke-width': st.majorW }, major);
-      const size = st.size[m.kind], [tx, ty] = pt(a, st.labelR);
-      const t = el('text', { x: tx, y: ty + size * 0.34, 'text-anchor': 'middle', fill: st.fill, 'font-size': size,
-        'font-weight': st.weight, 'font-family': st.family }, labels);
-      t.textContent = formatValue(m, v);
+      const a = skin.angle(v);
+      el('polygon', { points: tickPoly(a, st.majorR[0], st.majorR[1], st.majorW[0], st.majorW[1]), fill: isRed(v) ? st.red : st.majorColor }, major);
+      const size = st.size[m.kind], [tx, ty] = pt(a, st.labelR), ly = ty + size * 0.34;
+      const common = { 'text-anchor': 'middle', 'font-size': size, 'font-weight': st.weight, 'font-family': st.family, 'font-style': st.italic ? 'italic' : 'normal' };
+      const txt = formatValue(m, v);
+      if (st.shadow) el('text', { ...common, x: tx + 0.5, y: ly + 0.65, fill: st.shadow }, labels).textContent = txt;
+      el('text', { ...common, x: tx, y: ly, fill: isRed(v) ? st.red : st.fill }, labels).textContent = txt;
     });
     $('dialUnit').textContent = skin.unitLabel(m);
   }
@@ -587,7 +764,7 @@
 
   $('start').addEventListener('click', start);
   $('readout').addEventListener('click', () => { mode = (mode + 1) % MODES.length; renderAll(true); });
-  $('gauge').addEventListener('click', e => { if (e.target.closest && e.target.closest('#trip')) resetTrip(); });
+  $('gauge').addEventListener('click', e => { if (e.target.closest && e.target.closest('#trip, .tripknob')) resetTrip(); });
   $('tripReset').addEventListener('click', resetTrip);
   document.querySelectorAll('#sys button').forEach(b => b.addEventListener('click', () => setSystem(b.dataset.sys, true)));
   document.querySelectorAll('#skins button').forEach(b => b.addEventListener('click', () => applySkin(b.dataset.skin, true)));
