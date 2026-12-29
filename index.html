@@ -31,22 +31,22 @@
   }
   #start:disabled { background: var(--line); color: var(--dim); }
   #dial { flex: 1; display: flex; align-items: center; justify-content: center; min-height: 0; }
-  #gauge { width: min(92vw, 60vh, 470px); height: auto; display: block; cursor: default; }
+  #gauge { height: 100%; max-height: 470px; max-width: 100%; aspect-ratio: 1 / 1; display: block; cursor: default; }
   #trip { cursor: pointer; }
   #tripRow { display: flex; justify-content: center; align-items: center; flex-wrap: wrap; gap: 8px; margin: 2px 0 8px; }
   #tripReset {
     background: transparent; color: var(--fg); border: 1px solid #3a3a3a; border-radius: 999px;
-    padding: 10px 16px; min-height: 40px; font: inherit; font-size: 12px; font-weight: 600;
+    padding: 10px 14px; min-height: 40px; font: inherit; font-size: 12px; font-weight: 600;
     letter-spacing: .1em; text-transform: uppercase; cursor: pointer;
   }
   #tripReset:active { background: var(--amber); border-color: var(--amber); color: #120801; }
   #tripReset.done { border-color: var(--amber); color: var(--amber); }
-  #sys { display: flex; border: 1px solid #3a3a3a; border-radius: 999px; overflow: hidden; }
-  #sys button {
-    background: transparent; color: var(--dim); border: 0; padding: 10px 13px; min-height: 40px;
+  .seg { display: flex; border: 1px solid #3a3a3a; border-radius: 999px; overflow: hidden; }
+  .seg button {
+    background: transparent; color: var(--dim); border: 0; padding: 10px 12px; min-height: 40px;
     font: inherit; font-size: 12px; font-weight: 600; letter-spacing: .1em; text-transform: uppercase; cursor: pointer;
   }
-  #sys button[aria-pressed="true"] { background: var(--amber); color: #120801; }
+  .seg button[aria-pressed="true"] { background: var(--amber); color: #120801; }
   #readout { text-align: center; }
   #value { font-size: clamp(64px, 22vw, 116px); font-weight: 700; line-height: .95; font-variant-numeric: tabular-nums; letter-spacing: -0.03em; }
   #unit { font-size: 14px; letter-spacing: .14em; text-transform: uppercase; color: var(--amber); margin-top: 6px; }
@@ -59,6 +59,24 @@
   .chip span { font-size: 10px; letter-spacing: .04em; }
   .chip.on { border-color: var(--amber); color: var(--amber); }
   #error { min-height: 18px; margin-top: 10px; font-size: 13px; color: #ff6a55; text-align: center; }
+  /* Phone mounted sideways: gauge on the left, readout and controls on the right. */
+  @media (orientation: landscape) and (max-height: 560px) {
+    body { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); grid-template-rows: auto auto auto auto 1fr; column-gap: 16px; align-content: stretch; }
+    #dial { grid-column: 1; grid-row: 1 / 6; height: 100%; }
+    header, #tripRow, #readout, #units, #error { grid-column: 2; }
+    #tripRow { margin: 8px 0; }
+    #value { font-size: clamp(44px, 15vh, 84px); }
+    #units { margin-top: 10px; }
+  }
+  @media (orientation: landscape) and (max-height: 380px) {
+    body { padding-top: calc(env(safe-area-inset-top) + 6px); padding-bottom: calc(env(safe-area-inset-bottom) + 6px); }
+    #tripRow { gap: 6px; margin: 4px 0; }
+    #tripReset, .seg button, #start { min-height: 34px; padding-top: 7px; padding-bottom: 7px; }
+    #value { font-size: clamp(40px, 13vh, 64px); }
+    #unit { margin-top: 2px; }
+    #units { margin-top: 6px; }
+    .chip { padding: 5px 4px; }
+  }
 </style>
 </head>
 <body>
@@ -69,96 +87,18 @@
 </header>
 
 <div id="dial">
-  <svg id="gauge" viewBox="0 0 300 300" role="img" aria-label="Vintage speedometer">
-    <defs>
-      <linearGradient id="rim" x1="0" y1="0" x2="1" y2="1">
-        <stop offset="0" stop-color="#6b6e74"/>
-        <stop offset=".35" stop-color="#1a1c1f"/>
-        <stop offset=".7" stop-color="#2c2f33"/>
-        <stop offset="1" stop-color="#0d0e10"/>
-      </linearGradient>
-      <linearGradient id="rim2" x1="0" y1="0" x2="0" y2="1">
-        <stop offset="0" stop-color="#2d2d30"/>
-        <stop offset="1" stop-color="#050505"/>
-      </linearGradient>
-      <radialGradient id="face" cx="50%" cy="42%" r="68%">
-        <stop offset="0" stop-color="#17181a"/>
-        <stop offset="1" stop-color="#050506"/>
-      </radialGradient>
-      <radialGradient id="faceShade" cx="50%" cy="50%" r="50%">
-        <stop offset=".86" stop-color="#000" stop-opacity="0"/>
-        <stop offset="1" stop-color="#000" stop-opacity=".55"/>
-      </radialGradient>
-      <linearGradient id="drumShade" x1="0" y1="0" x2="0" y2="1">
-        <stop offset="0" stop-color="#000" stop-opacity=".75"/>
-        <stop offset=".28" stop-color="#000" stop-opacity="0"/>
-        <stop offset=".72" stop-color="#000" stop-opacity="0"/>
-        <stop offset="1" stop-color="#000" stop-opacity=".8"/>
-      </linearGradient>
-      <linearGradient id="needleBody" x1="0" y1="0" x2="1" y2="0">
-        <stop offset="0" stop-color="#d93d0c"/>
-        <stop offset=".45" stop-color="#ff5a22"/>
-        <stop offset="1" stop-color="#e8470f"/>
-      </linearGradient>
-      <radialGradient id="hubGrad" cx="38%" cy="32%" r="75%">
-        <stop offset="0" stop-color="#2a2a2d"/>
-        <stop offset=".6" stop-color="#0e0e10"/>
-        <stop offset="1" stop-color="#030303"/>
-      </radialGradient>
-      <linearGradient id="glare" x1="0" y1="0" x2="0" y2="1">
-        <stop offset="0" stop-color="#fff" stop-opacity=".10"/>
-        <stop offset="1" stop-color="#fff" stop-opacity="0"/>
-      </linearGradient>
-      <clipPath id="faceClip"><circle cx="150" cy="150" r="136"/></clipPath>
-      <filter id="needleShadow" filterUnits="userSpaceOnUse" x="0" y="0" width="300" height="300">
-        <feDropShadow dx="2" dy="3.2" stdDeviation="1.6" flood-color="#000" flood-opacity=".65"/>
-      </filter>
-    </defs>
-
-    <!-- Bezel and face -->
-    <circle cx="150" cy="150" r="149" fill="url(#rim)"/>
-    <circle cx="150" cy="150" r="146" fill="#0a0a0b"/>
-    <circle cx="150" cy="150" r="144" fill="url(#rim2)"/>
-    <circle cx="150" cy="150" r="138.5" fill="#000"/>
-    <circle cx="150" cy="150" r="136" fill="url(#face)"/>
-    <circle cx="150" cy="150" r="136" fill="url(#faceShade)"/>
-
-    <!-- Scale -->
-    <g id="minor"></g>
-    <g id="major"></g>
-    <g id="labels" font-family="'Helvetica Neue', 'Arial Narrow', Arial, sans-serif" font-weight="700"></g>
-
-    <!-- Vehicle odometer (six digits) -->
-    <g id="odo"></g>
-
-    <!-- Trip odometer (tap to reset) -->
-    <g id="trip"><g id="tripDigits"></g></g>
-
-    <!-- Unit and brand text -->
-    <text id="dialUnit" x="150" y="226" text-anchor="middle" fill="#f1efe9" font-size="13" font-weight="700" letter-spacing="1.2" font-family="'Helvetica Neue', Arial, sans-serif"></text>
-    <text id="elevText" x="150" y="252" text-anchor="middle" fill="#f1efe9" font-size="14" font-weight="700" letter-spacing="1" font-family="'Helvetica Neue', Arial, sans-serif">ELEV --</text>
-    <text x="150" y="272" text-anchor="middle" fill="#5a574f" font-size="7" letter-spacing="2.4" font-family="'Helvetica Neue', Arial, sans-serif">SPEED TIME</text>
-
-    <!-- Hub, needle, glass -->
-    <circle cx="150" cy="150" r="17" fill="url(#hubGrad)" stroke="#000" stroke-width="1"/>
-    <circle cx="150" cy="150" r="14.5" fill="none" stroke="#2a2a2d" stroke-width=".6"/>
-    <g filter="url(#needleShadow)">
-      <g id="needle">
-        <polygon points="147.5,43 152.5,43 153.4,166 146.6,166" fill="url(#needleBody)"/>
-        <polygon points="148.3,43 149.4,43 149.6,166 148.4,166" fill="#ff9a70" opacity=".35"/>
-      </g>
-    </g>
-    <g clip-path="url(#faceClip)" pointer-events="none">
-      <ellipse cx="100" cy="62" rx="125" ry="62" transform="rotate(-24 100 62)" fill="url(#glare)"/>
-    </g>
-  </svg>
+  <svg id="gauge" viewBox="0 0 300 300" role="img" aria-label="Speedometer"></svg>
 </div>
 
 <div id="tripRow">
   <button id="tripReset" type="button">Reset trip</button>
-  <div id="sys" role="group" aria-label="Units">
+  <div class="seg" id="sys" role="group" aria-label="Units">
     <button type="button" data-sys="imperial" aria-pressed="true">Imperial</button>
     <button type="button" data-sys="metric" aria-pressed="false">Metric</button>
+  </div>
+  <div class="seg" id="skins" role="group" aria-label="Gauge style">
+    <button type="button" data-skin="porsche" aria-pressed="true">Porsche</button>
+    <button type="button" data-skin="mini" aria-pressed="false">Mini</button>
   </div>
 </div>
 
@@ -171,55 +111,255 @@
 <div id="error"></div>
 
 <script>
-  const MAX_MPH = 180;
-  const START_DEG = -125, SWEEP = 250;   // 0 degrees = 12 o'clock; leaves a gap at the bottom for the unit
   const CX = 150, CY = 150;
   const MPS_TO_MPH = 2.236936;
   const KM = 1.609344;
   const STOP_MPH = 1;
   // New key names, so the 42,069 start applies even if an older value was saved on this phone.
   const ODO_KEY = 'speedtime.odometer.v2', TRIP_KEY = 'speedtime.trip.v2';
+  const UNITS_KEY = 'speedtime.units.v1', SKIN_KEY = 'speedtime.skin.v1';
   const range = (a, b, s) => { const r = []; for (let v = a; v <= b + 1e-9; v += s) r.push(v); return r; };
+  const kmh = list => list.map(k => k / KM);   // dial positions are stored in mph; this converts km/h marks
 
-  // Each mode: name, dial ticks (positions in mph), and the value shown at each tick.
-  // Imperial and metric have matching modes in the same order, so switching keeps your pick.
+  // Unit modes. Imperial and metric keep the same order, so switching keeps your pick.
   const SYSTEMS = {
     imperial: [
-      { name: 'Minutes per 10 miles', short: 'MIN/10 MI', kind: 'time',  calc: m => 600 / m,         ticks: [30, 40, 60, 90, 120, 150, 180], minor: 5 },
-      { name: 'Minutes per mile',     short: 'MIN/MI',    kind: 'time',  calc: m => 60 / m,          ticks: range(30, 180, 30),              minor: 5 },
-      { name: 'Miles per hour',       short: 'MPH',       kind: 'speed', calc: m => m,               ticks: range(0, 180, 30),               minor: 5 },
+      { name: 'Minutes per 10 miles', short: 'MIN/10 MI', kind: 'time',  calc: m => 600 / m },
+      { name: 'Minutes per mile',     short: 'MIN/MI',    kind: 'time',  calc: m => 60 / m },
+      { name: 'Miles per hour',       short: 'MPH',       kind: 'speed', calc: m => m },
     ],
     metric: [
-      { name: 'Minutes per 10 km',    short: 'MIN/10 KM', kind: 'time',  calc: m => 600 / (m * KM),  ticks: [60, 75, 100, 120, 150, 200, 240].map(k => k / KM), minor: 10 / KM },
-      { name: 'Minutes per km',       short: 'MIN/KM',    kind: 'time',  calc: m => 60 / (m * KM),   ticks: [30, 60, 90, 120, 150, 180, 240].map(k => k / KM),  minor: 10 / KM },
-      { name: 'Kilometers per hour',  short: 'KM/H',      kind: 'speed', calc: m => m * KM,          ticks: range(0, 270, 30).map(k => k / KM),                minor: 10 / KM },
+      { name: 'Minutes per 10 km',    short: 'MIN/10 KM', kind: 'time',  calc: m => 600 / (m * KM) },
+      { name: 'Minutes per km',       short: 'MIN/KM',    kind: 'time',  calc: m => 60 / (m * KM) },
+      { name: 'Kilometers per hour',  short: 'KM/H',      kind: 'speed', calc: m => m * KM },
     ],
   };
-  let system = 'imperial';
-  let MODES = SYSTEMS.imperial;
-  const UNITS_KEY = 'speedtime.units.v1';
 
-  let mode = 0, mph = 0;   // mph = latest GPS speed (the target both filters chase)
-  let needleMph = 0, needleVel = 0;  // needle position and velocity
-  let readMph = 0, readVel = 0;      // slower filter that feeds the numbers
-  let isStopped = true, heldSpike = false;
-  let lastFix = null, lastAcc = null;
-  let elevTarget = null, elevM = 0, elevVel = 0;   // elevation in meters; null until GPS reports one
-  let odo = 42069, trip = 0;   // miles
-  const $ = id => document.getElementById(id);
+  // Piecewise-linear scale: [mph, degrees from 12 o'clock]. This is what lets a skin follow a real dial.
+  function makeAngle(anchors) {
+    const max = anchors[anchors.length - 1][0];
+    return v => {
+      v = Math.max(0, Math.min(v, max));
+      for (let i = 1; i < anchors.length; i++) {
+        if (v <= anchors[i][0]) {
+          const [v0, a0] = anchors[i - 1], [v1, a1] = anchors[i];
+          return a0 + (a1 - a0) * (v - v0) / (v1 - v0);
+        }
+      }
+      return anchors[anchors.length - 1][1];
+    };
+  }
+
   const NS = 'http://www.w3.org/2000/svg';
-
-  const angleFor = v => START_DEG + SWEEP * (Math.min(v, MAX_MPH) / MAX_MPH);
-  const pt = (deg, r) => {
-    const rad = deg * Math.PI / 180;
-    return [CX + r * Math.sin(rad), CY - r * Math.cos(rad)];
-  };
+  const $ = id => document.getElementById(id);
+  const pt = (deg, r) => { const rad = deg * Math.PI / 180; return [CX + r * Math.sin(rad), CY - r * Math.cos(rad)]; };
   function el(tag, attrs, parent) {
     const n = document.createElementNS(NS, tag);
     for (const k in attrs) n.setAttribute(k, attrs[k]);
     parent.appendChild(n);
     return n;
   }
+  const FONT = "'Helvetica Neue', Arial, sans-serif";
+  const MONO = "ui-monospace, Menlo, 'Courier New', monospace";
+
+  // ---------------------------------------------------------------- PORSCHE
+  // 911 style: 0-180 mph. Angles measured from the 911 photo: the first 30 mph is compressed
+  // (0 sits at about 8 o'clock, 30 at 9 o'clock), then about 43 degrees per 30 mph up to 180.
+  // Numerals every 30, thick ticks at the numerals, thin ticks every 10, drum odometers above and below the hub.
+  const PORSCHE_SVG = `
+    <defs>
+      <linearGradient id="rim" x1="0" y1="0" x2="1" y2="1">
+        <stop offset="0" stop-color="#6b6e74"/><stop offset=".35" stop-color="#1a1c1f"/>
+        <stop offset=".7" stop-color="#2c2f33"/><stop offset="1" stop-color="#0d0e10"/>
+      </linearGradient>
+      <linearGradient id="rim2" x1="0" y1="0" x2="0" y2="1">
+        <stop offset="0" stop-color="#2d2d30"/><stop offset="1" stop-color="#050505"/>
+      </linearGradient>
+      <radialGradient id="face" cx="50%" cy="42%" r="68%">
+        <stop offset="0" stop-color="#17181a"/><stop offset="1" stop-color="#050506"/>
+      </radialGradient>
+      <radialGradient id="faceShade" cx="50%" cy="50%" r="50%">
+        <stop offset=".86" stop-color="#000" stop-opacity="0"/><stop offset="1" stop-color="#000" stop-opacity=".55"/>
+      </radialGradient>
+      <linearGradient id="drumShade" x1="0" y1="0" x2="0" y2="1">
+        <stop offset="0" stop-color="#000" stop-opacity=".75"/><stop offset=".28" stop-color="#000" stop-opacity="0"/>
+        <stop offset=".72" stop-color="#000" stop-opacity="0"/><stop offset="1" stop-color="#000" stop-opacity=".8"/>
+      </linearGradient>
+      <linearGradient id="needleBody" x1="0" y1="0" x2="1" y2="0">
+        <stop offset="0" stop-color="#d93d0c"/><stop offset=".45" stop-color="#ff5a22"/><stop offset="1" stop-color="#e8470f"/>
+      </linearGradient>
+      <radialGradient id="hubGrad" cx="38%" cy="32%" r="75%">
+        <stop offset="0" stop-color="#2a2a2d"/><stop offset=".6" stop-color="#0e0e10"/><stop offset="1" stop-color="#030303"/>
+      </radialGradient>
+      <linearGradient id="glare" x1="0" y1="0" x2="0" y2="1">
+        <stop offset="0" stop-color="#fff" stop-opacity=".10"/><stop offset="1" stop-color="#fff" stop-opacity="0"/>
+      </linearGradient>
+      <clipPath id="faceClip"><circle cx="150" cy="150" r="136"/></clipPath>
+      <filter id="needleShadow" filterUnits="userSpaceOnUse" x="0" y="0" width="300" height="300">
+        <feDropShadow dx="2" dy="3.2" stdDeviation="1.6" flood-color="#000" flood-opacity=".65"/>
+      </filter>
+    </defs>
+    <circle cx="150" cy="150" r="149" fill="url(#rim)"/>
+    <circle cx="150" cy="150" r="146" fill="#0a0a0b"/>
+    <circle cx="150" cy="150" r="144" fill="url(#rim2)"/>
+    <circle cx="150" cy="150" r="138.5" fill="#000"/>
+    <circle cx="150" cy="150" r="136" fill="url(#face)"/>
+    <circle cx="150" cy="150" r="136" fill="url(#faceShade)"/>
+    <g id="minor"></g>
+    <g id="major"></g>
+    <g id="labels" font-family="'Helvetica Neue', 'Arial Narrow', Arial, sans-serif" font-weight="700"></g>
+    <g id="odo"></g>
+    <g id="trip"><g id="tripDigits"></g></g>
+    <text id="dialUnit" x="150" y="226" text-anchor="middle" fill="#f1efe9" font-size="13" font-weight="700" letter-spacing="1.2" font-family="'Helvetica Neue', Arial, sans-serif"></text>
+    <text id="elevText" x="150" y="252" text-anchor="middle" fill="#f1efe9" font-size="14" font-weight="700" letter-spacing="1" font-family="'Helvetica Neue', Arial, sans-serif">ELEV --</text>
+    <text x="150" y="272" text-anchor="middle" fill="#5a574f" font-size="7" letter-spacing="2.4" font-family="'Helvetica Neue', Arial, sans-serif">SPEED TIME</text>
+    <circle cx="150" cy="150" r="17" fill="url(#hubGrad)" stroke="#000" stroke-width="1"/>
+    <circle cx="150" cy="150" r="14.5" fill="none" stroke="#2a2a2d" stroke-width=".6"/>
+    <g filter="url(#needleShadow)">
+      <g id="needle">
+        <polygon points="147.5,43 152.5,43 153.4,166 146.6,166" fill="url(#needleBody)"/>
+        <polygon points="148.3,43 149.4,43 149.6,166 148.4,166" fill="#ff9a70" opacity=".35"/>
+      </g>
+    </g>
+    <g clip-path="url(#faceClip)" pointer-events="none">
+      <ellipse cx="100" cy="62" rx="125" ry="62" transform="rotate(-24 100 62)" fill="url(#glare)"/>
+    </g>`;
+
+  function drum(g, x, y, w, h, id, light) {
+    el('rect', { x, y, width: w, height: h, rx: 2.5, fill: light ? '#e9e5d7' : '#050505', stroke: '#2b2b2d', 'stroke-width': .8 }, g);
+    el('text', { x: x + w / 2, y: y + h * 0.745, 'text-anchor': 'middle', fill: light ? '#0a0a0a' : '#f1efe9',
+      'font-size': h * 0.7, 'font-weight': 700, 'font-family': FONT, id }, g);
+    el('rect', { x, y, width: w, height: h, rx: 2.5, fill: 'url(#drumShade)', 'pointer-events': 'none' }, g);
+  }
+
+  const PORSCHE = {
+    label: 'Porsche', aria: 'Vintage sports car speedometer', accent: '#ff5a1f',
+    svg: PORSCHE_SVG,
+    angle: makeAngle([[0, -123], [30, -93], [60, -49.7], [90, -6.4], [120, 36.9], [150, 80.2], [180, 123]]),
+    max: 180,
+    minorStep: { imperial: 10, metric: 10 / KM },
+    scale: { minorR: [118, 126], minorW: 1.4, minorColor: '#8a877f', majorR: [108, 129], majorW: 4, majorColor: '#f1efe9',
+             labelR: 91, size: { speed: 20, time: 12.5 }, weight: 800, fill: '#f5f3ec', family: FONT },
+    ticks: {
+      imperial: [[30, 40, 60, 90, 120, 150, 180], range(30, 180, 30), range(0, 180, 30)],
+      metric:   [kmh([60, 75, 100, 120, 150, 200, 240]), kmh([30, 60, 90, 120, 150, 180, 240]), kmh(range(0, 270, 30))],
+    },
+    unitLabel: m => (m.short === 'MPH' ? 'M.P.H.' : m.short),
+    buildReadouts() {
+      const og = $('odo'); og.innerHTML = '';
+      { const w = 15, gap = 2.5, h = 24, n = 6, x0 = 150 - (n * w + (n - 1) * gap) / 2;
+        for (let i = 0; i < n; i++) drum(og, x0 + i * (w + gap), 108, w, h, 'odo' + i, false); }
+      const tg = $('tripDigits'); tg.innerHTML = '';
+      { const w = 14, gap = 2, h = 20, n = 4, y = 176, x0 = 150 - (n * w + (n - 1) * gap) / 2;
+        el('rect', { x: x0 - 5, y: y - 5, width: n * w + (n - 1) * gap + 10, height: h + 10, fill: 'transparent' }, tg);
+        for (let i = 0; i < n; i++) drum(tg, x0 + i * (w + gap), y, w, h, 'trip' + i, i === n - 1); }
+    },
+    renderReadouts(o, t) {
+      for (let i = 0; i < 6; i++) $('odo' + i).textContent = o[i];
+      for (let i = 0; i < 4; i++) $('trip' + i).textContent = t[i];
+    },
+  };
+
+  // ------------------------------------------------------------------- MINI
+  // Big center speedometer: 0-140 mph with 70 at the top center, numerals every 10, ticks every 5,
+  // white numerals on a dark face inside a chrome ring, thin orange needle, amber LCD at the bottom.
+  const MINI_SVG = `
+    <defs>
+      <linearGradient id="chrome" x1="0" y1="0" x2="1" y2="1">
+        <stop offset="0" stop-color="#f6f7f9"/><stop offset=".18" stop-color="#8d929a"/><stop offset=".38" stop-color="#2b2e33"/>
+        <stop offset=".55" stop-color="#d3d6db"/><stop offset=".75" stop-color="#5c6068"/><stop offset="1" stop-color="#eceef1"/>
+      </linearGradient>
+      <radialGradient id="mface" cx="50%" cy="38%" r="78%">
+        <stop offset="0" stop-color="#202327"/><stop offset=".7" stop-color="#101214"/><stop offset="1" stop-color="#08090a"/>
+      </radialGradient>
+      <radialGradient id="mshade" cx="50%" cy="50%" r="50%">
+        <stop offset=".82" stop-color="#000" stop-opacity="0"/><stop offset="1" stop-color="#000" stop-opacity=".6"/>
+      </radialGradient>
+      <linearGradient id="mneedle" x1="0" y1="0" x2="1" y2="0">
+        <stop offset="0" stop-color="#c33000"/><stop offset=".5" stop-color="#ff6a1c"/><stop offset="1" stop-color="#c33000"/>
+      </linearGradient>
+      <radialGradient id="mhub" cx="38%" cy="32%" r="75%">
+        <stop offset="0" stop-color="#ffffff"/><stop offset=".45" stop-color="#9ba0a8"/><stop offset="1" stop-color="#2a2d31"/>
+      </radialGradient>
+      <linearGradient id="mglare" x1="0" y1="0" x2="0" y2="1">
+        <stop offset="0" stop-color="#fff" stop-opacity=".12"/><stop offset="1" stop-color="#fff" stop-opacity="0"/>
+      </linearGradient>
+      <clipPath id="mclip"><circle cx="150" cy="150" r="137"/></clipPath>
+      <filter id="mshadow" filterUnits="userSpaceOnUse" x="0" y="0" width="300" height="300">
+        <feDropShadow dx="1.6" dy="2.6" stdDeviation="1.5" flood-color="#000" flood-opacity=".7"/>
+      </filter>
+      <filter id="lcdGlow" x="-20%" y="-40%" width="140%" height="180%">
+        <feGaussianBlur stdDeviation=".9" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge>
+      </filter>
+    </defs>
+    <circle cx="150" cy="150" r="149" fill="url(#chrome)"/>
+    <circle cx="150" cy="150" r="141" fill="#060607"/>
+    <circle cx="150" cy="150" r="139.5" fill="none" stroke="#3b3e43" stroke-width=".8"/>
+    <circle cx="150" cy="150" r="137" fill="url(#mface)"/>
+    <circle cx="150" cy="150" r="137" fill="url(#mshade)"/>
+    <circle cx="150" cy="150" r="86" fill="none" stroke="#202327" stroke-width="1"/>
+    <g id="minor"></g>
+    <g id="major"></g>
+    <g id="labels" font-family="'Helvetica Neue', Helvetica, Arial, sans-serif"></g>
+    <text x="150" y="258" text-anchor="middle" fill="#4a4d53" font-size="7" letter-spacing="2.4" font-family="'Helvetica Neue', Arial, sans-serif">SPEED TIME</text>
+    <text id="dialUnit" x="150" y="106" text-anchor="middle" fill="#a8adb5" font-size="9" font-weight="600" letter-spacing="2.2" font-family="'Helvetica Neue', Arial, sans-serif"></text>
+    <rect x="94" y="176" width="112" height="54" rx="6" fill="#050607" stroke="#2e3136" stroke-width="1"/>
+    <g filter="url(#lcdGlow)" font-family="${MONO}" fill="#ffae2b">
+      <text x="150" y="197" text-anchor="middle" font-size="17" font-weight="700" letter-spacing="1.5"><tspan id="lcdOdo">042069</tspan><tspan id="lcdUnit" font-size="8" dx="3" font-weight="600">MI</tspan></text>
+      <text id="elevText" x="150" y="212" text-anchor="middle" font-size="10.5" font-weight="700" letter-spacing=".6" fill="#ffd089">ELEV --</text>
+      <g id="trip" style="cursor:pointer">
+        <rect x="100" y="215" width="100" height="13" fill="transparent"/>
+        <text id="lcdTrip" x="150" y="225" text-anchor="middle" font-size="9" font-weight="600" letter-spacing=".6">TRIP 000.0 MI</text>
+      </g>
+    </g>
+    <circle cx="150" cy="150" r="13" fill="url(#mhub)" stroke="#15171a" stroke-width="1" filter="url(#mshadow)"/>
+    <circle cx="150" cy="150" r="4.5" fill="#0b0c0e"/>
+    <g filter="url(#mshadow)">
+      <g id="needle">
+        <polygon points="150,30 153.2,150 146.8,150" fill="url(#mneedle)"/>
+        <polygon points="146.8,150 153.2,150 152,174 148,174" fill="#2d3035"/>
+      </g>
+    </g>
+    <circle cx="150" cy="150" r="13" fill="none" stroke="#c7cad0" stroke-width=".6" opacity=".6"/>
+    <circle cx="150" cy="150" r="4.5" fill="#0b0c0e" opacity="0"/>
+    <g clip-path="url(#mclip)" pointer-events="none">
+      <ellipse cx="104" cy="60" rx="126" ry="60" transform="rotate(-24 104 60)" fill="url(#mglare)"/>
+    </g>`;
+
+  const MINI = {
+    label: 'Mini', aria: 'Small hatchback center speedometer', accent: '#ffa21f',
+    svg: MINI_SVG,
+    angle: makeAngle([[0, -132], [140, 132]]),
+    max: 140,
+    minorStep: { imperial: 5, metric: 5 / KM },
+    scale: { minorR: [119, 126], minorW: 1.1, minorColor: '#9aa0a8', majorR: [112, 127], majorW: 2.1, majorColor: '#f4f4f4',
+             labelR: 98, size: { speed: 12.5, time: 10.5 }, weight: 400, fill: '#f4f4f4', family: "'Helvetica Neue', Helvetica, Arial, sans-serif" },
+    ticks: {
+      imperial: [[30, 40, 50, 60, 75, 100, 120], [30, 40, 60, 80, 100, 120], range(0, 140, 10)],
+      metric:   [kmh([50, 60, 75, 100, 120, 150, 200]), kmh([30, 40, 60, 80, 100, 120, 150, 200]), kmh(range(0, 220, 20))],
+    },
+    unitLabel: m => m.short,
+    buildReadouts() {},
+    renderReadouts(o, t, unit) {
+      $('lcdOdo').textContent = o;
+      $('lcdUnit').textContent = unit;
+      $('lcdTrip').textContent = `TRIP ${t.slice(0, 3)}.${t[3]} ${unit}`;
+    },
+  };
+
+  const SKINS = { porsche: PORSCHE, mini: MINI };
+
+  // ------------------------------------------------------------------ STATE
+  let system = 'imperial', MODES = SYSTEMS.imperial;
+  let skinName = 'porsche', skin = PORSCHE;
+  let mode = 0, mph = 0;             // mph = latest GPS speed (the target both filters chase)
+  let needleMph = 0, needleVel = 0;  // needle position and velocity
+  let readMph = 0, readVel = 0;      // slower filter that feeds the numbers
+  let isStopped = true, heldSpike = false;
+  let lastFix = null, lastAcc = null;
+  let elevTarget = null, elevM = 0, elevVel = 0;   // elevation in meters; null until GPS reports one
+  let odo = 42069, trip = 0;   // miles
+
   function fmtTime(minutes) {
     if (!isFinite(minutes) || minutes > 99) return '--';
     const total = Math.round(minutes * 60);
@@ -230,66 +370,38 @@
     return m.kind === 'time' ? fmtTime(v) : Math.round(v).toString();
   }
 
-  // Ticks and numerals follow the selected unit.
+  // Ticks and numerals follow the skin's real dial layout and the selected unit.
   function buildDial() {
-    const m = MODES[mode];
+    const m = MODES[mode], st = skin.scale;
     const major = $('major'), minor = $('minor'), labels = $('labels');
     major.innerHTML = ''; minor.innerHTML = ''; labels.innerHTML = '';
-
-    const isMajor = v => m.ticks.some(t => Math.abs(t - v) < 0.05);
-    for (let v = 0; v <= MAX_MPH + 1e-9; v += m.minor) {
+    const list = skin.ticks[system][mode];
+    const isMajor = v => list.some(t => Math.abs(t - v) < 0.05);
+    const step = skin.minorStep[system];
+    for (let v = 0; v <= skin.max + 1e-6; v += step) {
       if (isMajor(v)) continue;
-      const deg = angleFor(v);
-      const [x1, y1] = pt(deg, 118), [x2, y2] = pt(deg, 126);
-      el('line', { x1, y1, x2, y2, stroke: '#8a877f', 'stroke-width': 1.4, 'stroke-linecap': 'butt' }, minor);
+      const a = skin.angle(v), [x1, y1] = pt(a, st.minorR[0]), [x2, y2] = pt(a, st.minorR[1]);
+      el('line', { x1, y1, x2, y2, stroke: st.minorColor, 'stroke-width': st.minorW }, minor);
     }
-    m.ticks.forEach(v => {
-      const deg = angleFor(v);
-      const [x1, y1] = pt(deg, 108), [x2, y2] = pt(deg, 129);
-      el('line', { x1, y1, x2, y2, stroke: '#f1efe9', 'stroke-width': 4, 'stroke-linecap': 'butt' }, major);
-      const [tx, ty] = pt(deg, 91);
-      const t = el('text', {
-        x: tx, y: ty + 6, 'text-anchor': 'middle', fill: '#f5f3ec',
-        'font-size': m.kind === 'time' ? 12.5 : 20, 'font-weight': 800,
-        'font-family': "'Helvetica Neue', Arial, sans-serif"
-      }, labels);
+    list.forEach(v => {
+      const a = skin.angle(v), [x1, y1] = pt(a, st.majorR[0]), [x2, y2] = pt(a, st.majorR[1]);
+      el('line', { x1, y1, x2, y2, stroke: st.majorColor, 'stroke-width': st.majorW }, major);
+      const size = st.size[m.kind], [tx, ty] = pt(a, st.labelR);
+      const t = el('text', { x: tx, y: ty + size * 0.34, 'text-anchor': 'middle', fill: st.fill, 'font-size': size,
+        'font-weight': st.weight, 'font-family': st.family }, labels);
       t.textContent = formatValue(m, v);
     });
-    $('dialUnit').textContent = m.short;
+    $('dialUnit').textContent = skin.unitLabel(m);
   }
 
-  // Odometer windows: a dark drum with shading, white digit.
-  const FONT = "'Helvetica Neue', Arial, sans-serif";
-  function drum(g, x, y, w, h, id, invert) {
-    el('rect', { x, y, width: w, height: h, rx: 2.5, fill: invert ? '#e9e5d7' : '#050505', stroke: '#2b2b2d', 'stroke-width': .8 }, g);
-    el('text', { x: x + w / 2, y: y + h * 0.745, 'text-anchor': 'middle', fill: invert ? '#0a0a0a' : '#f1efe9',
-      'font-size': h * 0.7, 'font-weight': 700, 'font-family': FONT, id }, g);
-    el('rect', { x, y, width: w, height: h, rx: 2.5, fill: 'url(#drumShade)', 'pointer-events': 'none' }, g);
-  }
-  // Vehicle odometer: six digits, starts at 42,069 miles.
-  function buildOdo() {
-    const g = $('odo'); g.innerHTML = '';
-    const w = 15, gap = 2.5, h = 24, n = 6;
-    const x0 = 150 - (n * w + (n - 1) * gap) / 2;
-    for (let i = 0; i < n; i++) drum(g, x0 + i * (w + gap), 108, w, h, 'odo' + i, false);
-  }
-  // Trip odometer: three digits and a tenths wheel (light, like the real thing).
-  function buildTrip() {
-    const g = $('tripDigits'); g.innerHTML = '';
-    const w = 14, gap = 2, h = 20, n = 4, y = 176;
-    const x0 = 150 - (n * w + (n - 1) * gap) / 2;
-    el('rect', { x: x0 - 5, y: y - 5, width: n * w + (n - 1) * gap + 10, height: h + 10, fill: 'transparent' }, g);
-    for (let i = 0; i < n; i++) drum(g, x0 + i * (w + gap), y, w, h, 'trip' + i, i === n - 1);
-  }
   function renderOdo() {
     const f = system === 'metric' ? KM : 1;   // odometer is stored in miles
-    const digits = String(Math.floor(odo * f)).padStart(6, '0').slice(-6);
-    for (let i = 0; i < 6; i++) $('odo' + i).textContent = digits[i];
+    const o = String(Math.floor(odo * f)).padStart(6, '0').slice(-6);
     const t = String(Math.floor(trip * f * 10)).padStart(4, '0').slice(-4);
-    for (let i = 0; i < 4; i++) $('trip' + i).textContent = t[i];
+    skin.renderReadouts(o, t, system === 'metric' ? 'KM' : 'MI');
   }
 
-  // Persist odometer and trip on the device only.
+  // Persist odometer, trip, units and skin on the device only.
   function loadState() {
     try {
       const o = parseFloat(localStorage.getItem(ODO_KEY));
@@ -298,6 +410,8 @@
       if (isFinite(t)) trip = t;
       const u = localStorage.getItem(UNITS_KEY);
       if (u === 'metric' || u === 'imperial') system = u;
+      const s = localStorage.getItem(SKIN_KEY);
+      if (s && SKINS[s]) skinName = s;
     } catch (_) {}
   }
   function saveState() {
@@ -338,7 +452,7 @@
     });
   }
   function renderNeedle() {
-    $('needle').setAttribute('transform', `rotate(${angleFor(needleMph).toFixed(2)} ${CX} ${CY})`);
+    $('needle').setAttribute('transform', `rotate(${skin.angle(needleMph).toFixed(2)} ${CX} ${CY})`);
   }
   let dialMode = -1;
   function renderAll(forceDial) {
@@ -372,15 +486,16 @@
     // Hysteresis so the readout does not flicker around walking pace.
     if (readMph < 1) isStopped = true; else if (readMph > 2) isStopped = false;
 
-    const angle = Math.round(angleFor(needleMph) * 100) / 100;
+    const angle = Math.round(skin.angle(needleMph) * 100) / 100;
     if (angle !== lastAngle) { lastAngle = angle; renderNeedle(); }
     if (now - lastText >= 200) { lastText = now; renderValue(); renderChips(); renderElev(); }   // about 5 updates a second
     requestAnimationFrame(animate);
   }
 
-  // --- Elevation and units ---
+  // --- Elevation, units and skins ---
   function renderElev() {
     const t = $('elevText');
+    if (!t) return;
     if (elevTarget === null) { t.textContent = 'ELEV --'; return; }
     const metric = system === 'metric';
     const step = metric ? 5 : 10;   // GPS height is rough, so round to 10 ft or 5 m
@@ -392,12 +507,27 @@
     if (lastAcc === null) return;
     $('status').textContent = system === 'metric' ? `GPS ±${Math.round(lastAcc)} m` : `GPS ±${Math.round(lastAcc * 3.28084)} ft`;
   }
+  function pressed(groupId, attr, value) {
+    document.querySelectorAll(`#${groupId} button`).forEach(b => b.setAttribute('aria-pressed', String(b.dataset[attr] === value)));
+  }
   function setSystem(sys, save) {
     system = sys; MODES = SYSTEMS[sys];
     mode = Math.min(mode, MODES.length - 1);
     $('units').innerHTML = '';   // chips are rebuilt for the new unit set
-    document.querySelectorAll('#sys button').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.sys === sys)));
+    pressed('sys', 'sys', sys);
     if (save) { try { localStorage.setItem(UNITS_KEY, sys); } catch (_) {} }
+    renderAll(true); renderOdo(); renderElev(); renderStatus();
+  }
+  function applySkin(name, save) {
+    skinName = name; skin = SKINS[name]; MODES = SYSTEMS[system];
+    document.documentElement.style.setProperty('--amber', skin.accent);
+    const g = $('gauge');
+    g.innerHTML = skin.svg;
+    g.setAttribute('aria-label', skin.aria);
+    skin.buildReadouts();
+    pressed('skins', 'skin', name);
+    if (save) { try { localStorage.setItem(SKIN_KEY, name); } catch (_) {} }
+    dialMode = -1; lastAngle = null;
     renderAll(true); renderOdo(); renderElev(); renderStatus();
   }
 
@@ -457,14 +587,13 @@
 
   $('start').addEventListener('click', start);
   $('readout').addEventListener('click', () => { mode = (mode + 1) % MODES.length; renderAll(true); });
-  $('trip').addEventListener('click', resetTrip);
+  $('gauge').addEventListener('click', e => { if (e.target.closest && e.target.closest('#trip')) resetTrip(); });
   $('tripReset').addEventListener('click', resetTrip);
-
   document.querySelectorAll('#sys button').forEach(b => b.addEventListener('click', () => setSystem(b.dataset.sys, true)));
+  document.querySelectorAll('#skins button').forEach(b => b.addEventListener('click', () => applySkin(b.dataset.skin, true)));
 
   loadState();
-  buildOdo();
-  buildTrip();
+  applySkin(skinName, false);
   setSystem(system, false);   // applies the saved (or default) unit system and draws everything
   requestAnimationFrame(animate);
 </script>
