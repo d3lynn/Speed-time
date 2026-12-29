@@ -1,0 +1,38 @@
+name: Schedule
+on:
+  schedule:
+    - cron: '7,22,37,52 * * * *'
+  workflow_dispatch:
+permissions:
+  contents: write
+concurrency:
+  group: cleaning
+  cancel-in-progress: false
+jobs:
+  update:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    env:
+      TZ: America/Denver
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+      - name: Update
+        env:
+          CLEANING_CONFIG: ${{ secrets.CLEANING_CONFIG }}
+          ALERT_FILE: ${{ runner.temp }}/alert.json
+        run: |
+          if [ -z "$CLEANING_CONFIG" ]; then echo "Not set up yet"; exit 0; fi
+          node cleaning/update.mjs
+      - name: Save
+        run: |
+          git add cleaning/data.json
+          if git diff --cached --quiet; then echo "No change"; exit 0; fi
+          git config user.name "schedule-bot"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git commit -qm "Update schedule"
+          for i in 1 2 3; do git push -q origin HEAD:main && exit 0; git pull -q --rebase origin main; done
+          exit 1
+      - name: Alert
+        env:
+          ALERT_FILE: ${{ runner.temp }}/alert.json
+        run: node cleaning/notify.mjs
