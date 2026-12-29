@@ -1,5 +1,6 @@
 // Updates data.json, the encrypted schedule. No secrets live in this file.
 // CLEANING_KEYS=key1,key2 node cleaning/update.mjs unit1.json unit2.json unit10.json
+// Add --early=UNIT when a guest has left early and the calendar hasn't caught up.
 // Each input is a Google Calendar list_events result. Each key opens the schedule for one person.
 import {webcrypto as wc} from 'node:crypto';
 import {readFileSync, writeFileSync, existsSync} from 'node:fs';
@@ -28,29 +29,50 @@ const files = process.argv.slice(2).filter(a => !a.startsWith('--')), old = awai
 if (files.length !== 3) throw new Error('Give three calendar files');
 const cleans = [], note = [];
 let removed = prev.removed.filter(r => r.out >= today);
+// Guests who left early: {unit, from, was, out}. Kept until the old checkout day passes, in case the calendar lags.
+const early = (prev.early || []).filter(e => e.was >= today);
+const told = (process.argv.find(a => a.startsWith('--early=')) || '').slice(8);
+const tomorrow = new Date(Date.parse(today + 'T12:00:00Z') + 864e5).toISOString().slice(0, 10);
+const leftEarly = (unit, from, was) => {
+  if (early.some(e => e.unit === unit && e.from === from)) return;
+  early.push({unit, from, was, out: hour < 18 ? today : tomorrow, at});
+  note.push(`LEFT EARLY unit ${unit}, was ${was}`);
+};
 UNITS.forEach((unit, i) => {
   const d = JSON.parse(readFileSync(files[i], 'utf8'));
   if (!d.summary || d.nextPageToken) throw new Error(`Unit ${unit}: incomplete read`);
   const stays = (d.events || []).filter(e => e.status !== 'cancelled' && /^\s*reserved/i.test(e.summary || '') && e.start?.date && e.end?.date).map(e => [e.start.date, e.end.date]);
   const mine = prev.cleans.filter(c => c.unit === unit && c.out >= today);
   if (!stays.length && mine.length > 1) throw new Error(`Unit ${unit}: calendar came back empty`);
-  const outs = new Set(stays.map(s => s[1]).filter(o => o >= today));
-  for (const out of outs) {
-    const was = mine.find(c => c.out === out);
+  if (told === String(unit)) {
+    const now = stays.find(s => s[0] < today && s[1] > today);
+    if (!now) throw new Error(`Unit ${unit}: nobody is staying there now`);
+    leftEarly(unit, ...now);
+  }
+  // A stay under way that got shorter or vanished means the guest is gone and the unit needs a clean.
+  for (const c of mine) if (!c.early && c.from && c.from < today && c.out > today) {
+    const s = stays.find(x => x[0] === c.from);
+    if (!s || s[1] <= today) leftEarly(unit, c.from, c.out);
+  }
+  const gone = early.filter(e => e.unit === unit), live = stays.filter(s => !gone.some(e => e.from === s[0]));
+  for (const e of gone) if (e.out >= today && !live.some(s => s[1] === e.out)) cleans.push({unit, from: e.from, out: e.out, arrive: live.some(s => s[0] === e.out), at: e.at, early: true});
+  for (const [from, out] of live) {
+    if (out < today) continue;
+    const was = mine.find(c => c.out === out && !c.early);
     if (!was && out === today && hour >= 15) continue;
     if (!was && !first) { note.push(`NEW unit ${unit} ${out}`); removed = removed.filter(r => r.unit !== unit || r.out !== out); }
-    cleans.push({unit, out, arrive: stays.some(s => s[0] === out), at: was ? was.at || 0 : first ? 0 : at});
+    cleans.push({unit, from, out, arrive: live.some(s => s[0] === out), at: was ? was.at || 0 : first ? 0 : at});
   }
-  for (const c of mine) if (!outs.has(c.out)) {
+  for (const c of mine) if (!c.early && !cleans.some(n => n.unit === unit && n.out === c.out) && !gone.some(e => e.was === c.out)) {
     if (c.out === today) cleans.push(c); // never drop today's cleaning
     else { removed.push({unit, out: c.out, at}); note.push(`CANCELED unit ${unit} ${c.out}`); }
   }
 });
 cleans.sort((a, b) => a.out < b.out ? -1 : a.out > b.out ? 1 : a.unit - b.unit);
-const same = JSON.stringify([cleans, removed]) === JSON.stringify([prev.cleans.filter(c => c.out >= today), prev.removed]);
+const same = JSON.stringify([cleans, removed, early]) === JSON.stringify([prev.cleans.filter(c => c.out >= today), prev.removed, prev.early || []]);
 const publish = !same || Date.now() - Date.parse(prev.checked) > 3 * 36e5 || process.argv.includes('--force');
 if (publish) {
-  const text = JSON.stringify({checked: new Date().toISOString(), staleHours: 12, who: process.env.CLEANING_WHO || prev.who || '', cleans, removed});
+  const text = JSON.stringify({checked: new Date().toISOString(), staleHours: 12, who: process.env.CLEANING_WHO || prev.who || '', cleans, removed, early});
   const pad = Buffer.from(text.padEnd(Math.ceil(text.length / 8192) * 8192)); // hides how many bookings there are
   const inner = wc.getRandomValues(new Uint8Array(16)), box = await enc(inner, pad);
   box.keys = [];

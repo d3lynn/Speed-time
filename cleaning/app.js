@@ -2,7 +2,7 @@
 if(self!==top){document.documentElement.textContent='';throw new Error('framed')}
 {
 const $=i=>document.getElementById(i),TZ='America/Denver',OPEN=660,DUE=900;
-const DEMO={'#example-wait':570,'#example-clean':735,'#example-late':940,'#example-new':570},DDAY='2027-01-03';
+const DEMO={'#example-wait':570,'#example-clean':735,'#example-late':940,'#example-new':570,'#example-early':786},DDAY='2027-01-03';
 const DATA={checked:'2027-01-03T16:00:00Z',cleans:[{unit:1,out:DDAY,arrive:true},{unit:10,out:DDAY},{unit:2,out:'2027-01-05',arrive:true},{unit:1,out:'2027-01-08'},{unit:10,out:'2027-01-10'}]};
 const LS={get(k){try{return localStorage.getItem(k)}catch{return null}},set(k,v){try{localStorage.setItem(k,v)}catch{}},del(k){try{localStorage.removeItem(k)}catch{}}};
 // Each person has a private link: the part after # is their key. Browsers never send it to the server.
@@ -43,8 +43,10 @@ const setDone=(d,u,v)=>{if(demo()){demoDone[u]=v;return}if(v)S[key(d,u)]=1;else 
 const who=()=>esc((!demo()&&data&&data.who)||'your host');
 const fk=(k,f)=>`${k}|${f.unit}|${f.out}|${f.at}`;
 const seen=k=>{if(demo())return!!demoDone[k];return!!S[k]};
-function flags(t){const D=demo()?DATA:data,o=[];if(!D||(demo()&&H!=='#example-new'))return o;
- const add=demo()?[{unit:1,out:'2027-01-08',at:1}]:D.cleans.filter(c=>c.at),rem=demo()?[{unit:2,out:'2027-01-07',at:1}]:D.removed||[];
+function flags(t){const D=demo()?DATA:data,o=[];if(!D||(demo()&&!/new|early/.test(H)))return o;
+ const E=H==='#example-early';if(E){const f={k:'early',unit:1,out:DDAY,was:'2027-01-04',at:1};return seen(fk('early',f))?o:[f]}
+ (D.early||[]).forEach(c=>o.push({k:'early',...c}));
+ const add=demo()?[{unit:1,out:'2027-01-08',at:1}]:D.cleans.filter(c=>c.at&&!c.early),rem=demo()?[{unit:2,out:'2027-01-07',at:1}]:D.removed||[];
  add.forEach(c=>o.push({k:'new',...c}));rem.forEach(c=>o.push({k:'gone',...c}));
  return o.filter(f=>f.out>=t.d&&!seen(fk(f.k,f))).sort((a,b)=>a.out<b.out?-1:1)}
 const job=(c,h,big,more,u,tag='')=>`<section class="card job ${c} ${u?cl(u):''}"><div>${tag}<h1>${h}</h1><p class="big">${big}</p></div>${u?door(u):''}${more?`<div class="more">${more}</div>`:''}</section>`;
@@ -52,16 +54,17 @@ function card(c,t,many){const u=esc(c.unit);
  if(isDone(t.d,c.unit))return job('done',`Unit ${u} is done`,'Thank you!',`<button data-u="${u}" data-v="">Not finished yet</button>`,c.unit);
  const tag=many&&c.arrive?'<span class="first">Do this one first</span>':'',btn=`<button data-u="${u}" data-v="1">I finished Unit ${u}</button>`;
  const g=c.arrive?'New guests come today.':'';
+ if(c.early)return job('now',`Clean Unit ${u} now`,`The guest left early, so it’s empty. ${c.arrive?g+' Finish by 3:00 PM.':'Please clean it as soon as you can. Someone could book it for tonight.'}`,btn,c.unit,tag);
  if(t.m<OPEN)return job('wait',`Clean Unit ${u} today`,`Wait until 11:00 AM. Guests are still inside.`,`<p class="big" style="margin:0">Finish by 3:00 PM. ${g}</p>`,c.unit,tag);
  if(t.m<DUE)return job('now',`Clean Unit ${u} now`,`Finish by 3:00 PM. ${g}`,`<div class="bar"><i style="width:${(t.m-OPEN)/(DUE-OPEN)*100}%"></i></div><div class="ends"><span>11:00</span><span>${span(DUE-t.m)} left</span><span>3:00</span></div>${btn}`,c.unit,tag);
  return c.arrive?job('now',`Unit ${u}: stop and call`,'It is past 3:00 PM. New guests may be inside. Call '+who()+' before you go in.',btn,c.unit)
   :job('now',`Unit ${u} is late`,'It is past 3:00 PM. Please clean it today.',btn,c.unit)}
 function draw(){const t=now(),shut=locked&&!demo();$('lock').hidden=!shut;$('app').hidden=shut;if(shut)return;$('demo').hidden=!demo();$('date').textContent=day(t.d);$('clock').textContent=clock(t.m);
  let h;const D=demo()?DATA:data,F=flags(t),fl=(k,a,b)=>{const x=F.filter(f=>f.k===k);return x.length?`<h2>${x.length>1?b:a}</h2>`+x.map(f=>`<p class="${cl(f.unit)}"><i class="chip" style="font-style:normal">${esc(f.unit)}</i><span>Unit ${esc(f.unit)}, ${day(f.out)}</span></p>`).join(''):''};
- $('flag').hidden=!F.length;const w=fl('new','New cleaning added','New cleanings added')+fl('gone','Cleaning canceled','Cleanings canceled');if($('what').dataset.h!==w){$('what').innerHTML=w;$('what').dataset.h=w}
+ $('flag').hidden=!F.length;const w=F.filter(f=>f.k==='early').map(f=>`<h2>A guest left early</h2><p class="${cl(f.unit)}"><i class="chip" style="font-style:normal">${esc(f.unit)}</i><span>Clean Unit ${esc(f.unit)} ${f.out===t.d?'today':day(f.out)}, not ${day(f.was)}.</span></p>`).join('')+fl('new','New cleaning added','New cleanings added')+fl('gone','Cleaning canceled','Cleanings canceled');if($('what').dataset.h!==w){$('what').innerHTML=w;$('what').dataset.h=w}
  if(!D)h=failed?job('none','Can’t load the list','Check your internet. If it still won’t load, ask for help.','<button data-r="1">Try again</button>'):job('none','Loading…','');
  else{$('ask').textContent=D.who||'your host';$('stale').hidden=!!demo()||Date.now()-Date.parse(D.checked)<(D.staleHours||36)*36e5;
-  const today=D.cleans.filter(c=>c.out===t.d).sort((a,b)=>isDone(t.d,a.unit)-isDone(t.d,b.unit)||!!b.arrive-!!a.arrive||a.unit-b.unit);
+  const today=(H==='#example-early'?[{unit:1,out:DDAY,early:1}]:D.cleans).filter(c=>c.out===t.d).sort((a,b)=>isDone(t.d,a.unit)-isDone(t.d,b.unit)||!!b.arrive-!!a.arrive||a.unit-b.unit);
   const later=D.cleans.filter(c=>c.out>t.d).sort((a,b)=>a.out<b.out?-1:a.out>b.out?1:a.unit-b.unit),days=[...new Set(later.map(c=>c.out))];
   const units=d=>later.filter(c=>c.out===d).map(c=>c.unit);
   if(today.length){const many=today.filter(c=>!isDone(t.d,c.unit)).length>1;h=today.map(c=>card(c,t,many)).join('')}
