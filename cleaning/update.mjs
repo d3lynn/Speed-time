@@ -50,7 +50,7 @@ cleans.sort((a, b) => a.out < b.out ? -1 : a.out > b.out ? 1 : a.unit - b.unit);
 const same = JSON.stringify([cleans, removed]) === JSON.stringify([prev.cleans.filter(c => c.out >= today), prev.removed]);
 const publish = !same || Date.now() - Date.parse(prev.checked) > 3 * 36e5 || process.argv.includes('--force');
 if (publish) {
-  const text = JSON.stringify({checked: new Date().toISOString(), staleHours: 12, cleans, removed});
+  const text = JSON.stringify({checked: new Date().toISOString(), staleHours: 12, who: process.env.CLEANING_WHO || prev.who || '', cleans, removed});
   const pad = Buffer.from(text.padEnd(Math.ceil(text.length / 8192) * 8192)); // hides how many bookings there are
   const inner = wc.getRandomValues(new Uint8Array(16)), box = await enc(inner, pad);
   box.keys = [];
